@@ -22,6 +22,16 @@ export interface AnimeAvatarResponse {
 const SAFEBOORU_HOSTS = ["safebooru.org"] as const;
 const NEKOSIA_HOSTS = ["api.nekosia.cat"] as const;
 
+/** 现代日系萌系高质分类池（画风清透柔和，杜绝暗黑/惊悚/欧美/福瑞） */
+const NEKOSIA_ANIME_CATEGORIES = [
+  "cute",
+  "catgirl",
+  "foxgirl",
+  "vtuber",
+  "blue-archive",
+  "girl",
+] as const;
+
 const POOL_TTL_MS = 180_000;
 const REFILL_THRESHOLD = 24;
 const MAX_POOL_SIZE = 72;
@@ -50,6 +60,15 @@ const AVATAR_EXTRA_BLOCKED_TAGS = new Set([
   "cd_cover",
   "speech_bubble",
   "japanese_text",
+  "horror",
+  "blood",
+  "gore",
+  "creepy",
+  "yandere",
+  "furry",
+  "anthropomorphic",
+  "swimwear",
+  "dark",
 ]);
 
 function hasBlockedAvatarTag(rawTags: unknown): boolean {
@@ -271,32 +290,45 @@ async function fetchFreshAvatarBatch(): Promise<OnlineAnimeAvatar[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  const pidPortrait = randomInt(0, 65);
-  const pidUpper = randomInt(0, 65);
-
-  const sbPortraitUrl = `https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=36&pid=${pidPortrait}&tags=1girl+solo+portrait+highres+rating%3Ageneral+-comic+-monochrome+-greyscale+-white_background+-text+-japanese_text+-speech_bubble+-3d`;
-  const sbUpperUrl = `https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=36&pid=${pidUpper}&tags=1girl+solo+upper_body+looking_at_viewer+highres+rating%3Ageneral+-comic+-monochrome+-greyscale+-white_background+-text+-japanese_text+-speech_bubble+-3d`;
-  const nekosiaUrl =
-    "https://api.nekosia.cat/api/v1/images/random?count=20&category=cute";
+  // 随机抽取 3 个现代日系萌系分类并发拉取，彻底避开暗黑/恐怖/福瑞/欧美杂风
+  const pickedCategories = shuffleInPlace([...NEKOSIA_ANIME_CATEGORIES]).slice(0, 3);
+  const nekosiaUrls = pickedCategories.map(
+    (category) =>
+      `https://api.nekosia.cat/api/v1/images/random?count=20&category=${encodeURIComponent(category)}`
+  );
 
   try {
-    const settled = await Promise.allSettled([
-      fetchVerifiedJson(sbPortraitUrl, SAFEBOORU_HOSTS, controller.signal).then(
-        parseSafebooruAnimeAvatars
-      ),
-      fetchVerifiedJson(sbUpperUrl, SAFEBOORU_HOSTS, controller.signal).then(
-        parseSafebooruAnimeAvatars
-      ),
-      fetchVerifiedJson(nekosiaUrl, NEKOSIA_HOSTS, controller.signal).then(
-        parseNekosiaAnimeAvatars
-      ),
-    ]);
+    const settled = await Promise.allSettled(
+      nekosiaUrls.map((url) =>
+        fetchVerifiedJson(url, NEKOSIA_HOSTS, controller.signal).then(
+          parseNekosiaAnimeAvatars
+        )
+      )
+    );
 
     const seen = new Set<string>();
     const combined: OnlineAnimeAvatar[] = [];
     for (const res of settled) {
       if (res.status !== "fulfilled") continue;
       for (const item of res.value) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        combined.push(item);
+      }
+    }
+
+    // 仅当 Nekosia 全线异常不可达时，兜底回退到 Safebooru 最高分清透日系人像前 3 页
+    if (combined.length === 0) {
+      const pid = randomInt(0, 3);
+      const sbFallbackUrl = `https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=36&pid=${pid}&tags=1girl+solo+portrait+smile+highres+rating%3Ageneral+sort%3Ascore%3Adesc+-comic+-monochrome+-greyscale+-white_background+-text+-japanese_text+-speech_bubble+-3d+-blood+-horror+-gore+-yandere+-dark+-furry+-ai_generated`;
+      const fallback = await fetchVerifiedJson(
+        sbFallbackUrl,
+        SAFEBOORU_HOSTS,
+        controller.signal
+      )
+        .then(parseSafebooruAnimeAvatars)
+        .catch(() => [] as OnlineAnimeAvatar[]);
+      for (const item of fallback) {
         if (seen.has(item.id)) continue;
         seen.add(item.id);
         combined.push(item);

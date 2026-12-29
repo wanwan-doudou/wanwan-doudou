@@ -1,7 +1,9 @@
+/* oxlint-disable nextjs/no-img-element */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { TagBubbleItem } from "@/lib/content/tag-avatars";
 import type {
   AnimeAvatarResponse,
@@ -23,6 +25,49 @@ interface TagBubbleBadgeProps {
   fallbackAvatar: string;
 }
 
+const CROSSFADE_MS = 700;
+const AVATAR_LOAD_TIMEOUT_MS = 8000;
+
+function preloadAvatarImage(url: string): Promise<boolean> {
+  if (!url) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    let settled = false;
+    const done = (ok: boolean, abort = false) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      if (abort) img.src = "";
+      resolve(ok);
+    };
+    const timer = window.setTimeout(
+      () => done(false, true),
+      AVATAR_LOAD_TIMEOUT_MS
+    );
+    img.referrerPolicy = "no-referrer";
+    img.decoding = "async";
+    img.onload = () => done(img.naturalWidth > 0 && img.naturalHeight > 0);
+    img.onerror = () => done(false);
+    img.src = url;
+  });
+}
+
+async function resolveReadyAvatarSrc(
+  avatar: OnlineAnimeAvatar
+): Promise<string | null> {
+  const candidates = [avatar.sampleUrl, avatar.url, avatar.thumbUrl].filter(
+    (u, idx, arr): u is string => Boolean(u) && arr.indexOf(u) === idx
+  );
+  for (const url of candidates) {
+    if (await preloadAvatarImage(url)) {
+      return url;
+    }
+  }
+  return null;
+}
+
 function TagBubbleBadge({
   item,
   index,
@@ -30,30 +75,90 @@ function TagBubbleBadge({
   remoteExhausted,
   fallbackAvatar,
 }: TagBubbleBadgeProps) {
-  // 0: 高清样本图  1: 原图重试  2: 缩略图重试  3: 兜底头像
-  const [stage, setStage] = useState<0 | 1 | 2 | 3>(0);
-  const [loaded, setLoaded] = useState(false);
+  const [displayedSrc, setDisplayedSrc] = useState<string | null>(null);
+  const [displayedLabel, setDisplayedLabel] = useState<string>(item.name);
+  const [incomingSrc, setIncomingSrc] = useState<string | null>(null);
+  const [incomingVisible, setIncomingVisible] = useState(false);
 
-  let activeSrc: string | null = null;
-  if (avatar) {
-    if (stage === 0) activeSrc = avatar.sampleUrl;
-    else if (stage === 1) activeSrc = avatar.url;
-    else if (stage === 2) activeSrc = avatar.thumbUrl;
-    else activeSrc = fallbackAvatar;
-  } else if (remoteExhausted) {
-    activeSrc = fallbackAvatar;
-  }
+  const displayedSrcRef = useRef<string | null>(null);
+  useEffect(() => {
+    displayedSrcRef.current = displayedSrc;
+  }, [displayedSrc]);
 
-  const handleError = () => {
-    if (!avatar) return;
-    if (stage === 0 && avatar.url !== avatar.sampleUrl) {
-      setStage(1);
-    } else if (stage < 2 && avatar.thumbUrl && avatar.thumbUrl !== activeSrc) {
-      setStage(2);
-    } else if (stage < 3) {
-      setStage(3);
+  useEffect(() => {
+    if (!avatar) {
+      if (remoteExhausted && !displayedSrcRef.current) {
+        setDisplayedSrc(fallbackAvatar);
+        setDisplayedLabel(item.name);
+      }
+      return;
     }
-  };
+
+    const current = displayedSrcRef.current;
+    if (
+      current &&
+      (current === avatar.sampleUrl ||
+        current === avatar.url ||
+        current === avatar.thumbUrl)
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    let raf1: number | null = null;
+    let raf2: number | null = null;
+    let commitTimer: number | null = null;
+
+    void resolveReadyAvatarSrc(avatar).then((readySrc) => {
+      if (cancelled) return;
+      if (!readySrc) {
+        if (!displayedSrcRef.current) {
+          setDisplayedSrc(fallbackAvatar);
+          setDisplayedLabel(item.name);
+        }
+        return;
+      }
+
+      const nextLabel = `${item.name} · ${avatar.label}`;
+
+      // 首次加载直接显示；已有角色时在顶层与全站背景同步平滑交叉淡入
+      if (!displayedSrcRef.current) {
+        setDisplayedSrc(readySrc);
+        setDisplayedLabel(nextLabel);
+        setIncomingSrc(null);
+        setIncomingVisible(false);
+        return;
+      }
+
+      setIncomingSrc(readySrc);
+      setIncomingVisible(false);
+      raf1 = window.requestAnimationFrame(() => {
+        raf1 = null;
+        raf2 = window.requestAnimationFrame(() => {
+          raf2 = null;
+          if (!cancelled) {
+            setIncomingVisible(true);
+          }
+        });
+      });
+
+      commitTimer = window.setTimeout(() => {
+        commitTimer = null;
+        if (cancelled) return;
+        setDisplayedSrc(readySrc);
+        setDisplayedLabel(nextLabel);
+        setIncomingSrc(null);
+        setIncomingVisible(false);
+      }, CROSSFADE_MS);
+    });
+
+    return () => {
+      cancelled = true;
+      if (raf1 !== null) window.cancelAnimationFrame(raf1);
+      if (raf2 !== null) window.cancelAnimationFrame(raf2);
+      if (commitTimer !== null) window.clearTimeout(commitTimer);
+    };
+  }, [avatar, fallbackAvatar, item.name, remoteExhausted]);
 
   return (
     <div
@@ -102,23 +207,26 @@ function TagBubbleBadge({
                   className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(240,124,154,0.34),transparent_60%),radial-gradient(circle_at_75%_80%,rgba(167,139,250,0.28),transparent_58%)]"
                 />
 
-                {activeSrc && (
-                  /* oxlint-disable-next-line nextjs/no-img-element -- 在线高清二次元人像直链，需 no-referrer 避免代理损耗 */
+                {displayedSrc && (
                   <img
-                    ref={(el) => {
-                      if (el && el.complete && el.naturalWidth > 0 && !loaded) {
-                        setLoaded(true);
-                      }
-                    }}
-                    src={activeSrc}
-                    alt={avatar ? `${item.name} · ${avatar.label}` : item.name}
+                    src={displayedSrc}
+                    alt={displayedLabel}
                     referrerPolicy="no-referrer"
                     decoding="async"
                     loading={index < 6 ? "eager" : "lazy"}
-                    onLoad={() => setLoaded(true)}
-                    onError={handleError}
-                    className={`relative z-[1] h-full w-full object-cover object-[50%_20%] transition-[transform,opacity] duration-500 ease-out group-hover:scale-110 ${
-                      loaded ? "opacity-100" : "opacity-0"
+                    className="relative z-[1] h-full w-full object-cover object-[50%_20%] transition-transform duration-500 ease-out group-hover:scale-110"
+                  />
+                )}
+
+                {incomingSrc && (
+                  <img
+                    src={incomingSrc}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    decoding="async"
+                    className={`pointer-events-none absolute inset-0 z-[2] h-full w-full object-cover object-[50%_20%] transition-[opacity,transform] duration-700 ease-in-out group-hover:scale-110 ${
+                      incomingVisible ? "opacity-100" : "opacity-0"
                     }`}
                   />
                 )}
@@ -170,45 +278,109 @@ function TagBubbleBadge({
 
 /**
  * 全在线动态二次元角色徽章气泡云（零本地存图）：
- * - 每次进入或刷新页面均向服务端富余缓冲池拉取全新一批高分彩绘二次元人像；
- * - 文章越多圆形越大（88px ~ 156px 平滑映射），同屏按序一对一分配，零重复。
+ * - 每次进入或刷新页面均拉取全新一批高分彩绘二次元人像，文章越多圆形越大（88px ~ 156px）；
+ * - 开启设置中的「封面与吧唧同步轮换」时，与全站背景壁纸严格同步在同一拍零延迟交叉淡换。
  */
 export function TagBubbleCloud({
   items,
   fallbackAvatar,
 }: TagBubbleCloudProps) {
+  const { autoRotateCovers, coverSyncTick } = usePreferences();
   const [pool, setPool] = useState<OnlineAnimeAvatar[]>([]);
   const [remoteExhausted, setRemoteExhausted] = useState(false);
   const fetchCount = Math.max(12, Math.min(36, items.length));
 
+  const nextPoolRef = useRef<OnlineAnimeAvatar[] | null>(null);
+  const prewarmingRef = useRef(false);
+  const lastSyncTickRef = useRef(coverSyncTick);
+  const mountedRef = useRef(true);
+
   useEffect(() => {
-    const controller = new AbortController();
-    void fetch(`/api/tag-avatars?count=${fetchCount}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) return [] as OnlineAnimeAvatar[];
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const fetchAvatarBatch = useCallback(
+    async (signal?: AbortSignal): Promise<OnlineAnimeAvatar[]> => {
+      try {
+        const res = await fetch(`/api/tag-avatars?count=${fetchCount}`, {
+          cache: "no-store",
+          signal,
+        });
+        if (!res.ok) return [];
         const data = (await res.json()) as AnimeAvatarResponse;
         return (data.items ?? []).filter((item) =>
           Boolean(item.sampleUrl || item.url)
         );
-      })
+      } catch {
+        return [];
+      }
+    },
+    [fetchCount]
+  );
+
+  // 后台提前预热下一批角色头像并预解码前几张，保证背景切图瞬间吧唧零延迟同步淡入
+  const prewarmNextPool = useCallback(() => {
+    if (nextPoolRef.current || prewarmingRef.current) return;
+    prewarmingRef.current = true;
+    void fetchAvatarBatch()
       .then((list) => {
-        if (controller.signal.aborted) return;
-        if (list.length > 0) {
-          setPool(list);
-        } else {
-          setRemoteExhausted(true);
+        if (!mountedRef.current || list.length === 0) return;
+        nextPoolRef.current = list;
+        for (const avatar of list.slice(0, Math.min(items.length, 8))) {
+          void preloadAvatarImage(avatar.sampleUrl || avatar.url);
         }
       })
-      .catch((err: unknown) => {
-        if ((err as Error)?.name === "AbortError") return;
-        setRemoteExhausted(true);
+      .finally(() => {
+        prewarmingRef.current = false;
       });
+  }, [fetchAvatarBatch, items.length]);
 
+  // 首次进入页面立即拉取一批高分角色头像
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchAvatarBatch(controller.signal).then((list) => {
+      if (controller.signal.aborted) return;
+      if (list.length > 0) {
+        setPool(list);
+        setRemoteExhausted(false);
+      } else {
+        setRemoteExhausted(true);
+      }
+    });
     return () => controller.abort();
-  }, [fetchCount]);
+  }, [fetchAvatarBatch]);
+
+  // 开启同步轮换时预热下一批；每当背景切图递增 coverSyncTick 时严格同步换新角色
+  useEffect(() => {
+    if (!autoRotateCovers) {
+      lastSyncTickRef.current = coverSyncTick;
+      return;
+    }
+
+    prewarmNextPool();
+
+    if (coverSyncTick <= lastSyncTickRef.current) return;
+    lastSyncTickRef.current = coverSyncTick;
+
+    if (nextPoolRef.current && nextPoolRef.current.length > 0) {
+      const next = nextPoolRef.current;
+      nextPoolRef.current = null;
+      setPool(next);
+      setRemoteExhausted(false);
+      prewarmNextPool();
+      return;
+    }
+
+    void fetchAvatarBatch().then((list) => {
+      if (!mountedRef.current || list.length === 0) return;
+      setPool(list);
+      setRemoteExhausted(false);
+      prewarmNextPool();
+    });
+  }, [autoRotateCovers, coverSyncTick, fetchAvatarBatch, prewarmNextPool]);
 
   return (
     <div className="flex flex-wrap items-center gap-x-9 gap-y-10 pt-3 sm:gap-x-12 sm:gap-y-12">

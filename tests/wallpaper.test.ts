@@ -266,13 +266,14 @@ describe("高分 JSON 元数据解析、SFW 过滤与真 2K+ 画质门槛", () =
       },
     ]);
 
-    // 逐词验证新增写实/美漫/3D/截图/黑边/水印/像素等纯二次元过滤词均能独立拦截
+    // 逐词验证写实/美漫/3D/截图/暗黑/恐怖/血腥/福瑞/AI 等过滤词均能独立拦截
     for (const blockedTag of [
       "3d", "realistic", "photorealistic", "cosplay", "photo", "western",
       "feet_focus", "foot_focus", "soles", "toes", "fetish", "street_fighter",
       "cgi", "blender", "mmd", "screenshot", "anime_screencap", "letterboxed",
       "black_bars", "border", "framed", "watermark", "logo", "text",
       "english_text", "chibi", "sprite", "pixel_art", "mario", "princess_peach",
+      "horror", "blood", "gore", "creepy", "yandere", "furry", "ai_generated",
     ]) {
       expect(
         parseJsonCandidates([
@@ -507,6 +508,120 @@ describe("高分 JSON 元数据解析、SFW 过滤与真 2K+ 画质门槛", () =
     );
     expect(whUrl.searchParams.get("sorting")).toBe("random");
     expect(whUrl.searchParams.get("seed")).toMatch(/^[a-f0-9]{6}$/);
+
+    // 热度/收藏榜配置必须保留热度排序并抽取头部热门页码，同时过滤低收藏与低分杂图
+    const whFavUrl = new URL(
+      buildRequestUrl(
+        {
+          url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&sorting=favorites&order=desc&q=%2B%22anime%20girls%22",
+          category: "illustration",
+          format: "json",
+          title: "日系高人气原画",
+          batch: true,
+        },
+        true,
+      ),
+    );
+    expect(whFavUrl.searchParams.get("sorting")).toBe("favorites");
+    const favPage = Number(whFavUrl.searchParams.get("page"));
+    expect(favPage).toBeGreaterThanOrEqual(1);
+    expect(favPage).toBeLessThanOrEqual(120);
+
+    const whSkyUrl = new URL(
+      buildRequestUrl(
+        {
+          url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&sorting=favorites&order=desc&q=%2Bsky",
+          category: "scenery",
+          format: "json",
+          title: "日系晴空画境",
+          batch: true,
+        },
+        true,
+      ),
+    );
+    const skyPage = Number(whSkyUrl.searchParams.get("page"));
+    expect(skyPage).toBeGreaterThanOrEqual(1);
+    expect(skyPage).toBeLessThanOrEqual(45);
+
+    const whTopUrl = new URL(
+      buildRequestUrl(
+        {
+          url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&sorting=toplist&topRange=1y&q=%2B%22anime%20girls%22",
+          category: "illustration",
+          format: "json",
+          title: "年度人气二次元",
+          batch: true,
+        },
+        true,
+      ),
+    );
+    expect(whTopUrl.searchParams.get("sorting")).toBe("toplist");
+    expect(["1M", "3M", "1y"]).toContain(whTopUrl.searchParams.get("topRange"));
+    const topPage = Number(whTopUrl.searchParams.get("page"));
+    expect(topPage).toBeGreaterThanOrEqual(1);
+    expect(topPage).toBeLessThanOrEqual(10);
+
+    const sbTopScoreUrl = new URL(
+      buildRequestUrl(
+        {
+          url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=1girl+scenery+sky+width:>=2560+height:>=1440+sort:score:desc",
+          category: "illustration",
+          format: "json",
+          title: "日系精选原画",
+          batch: true,
+        },
+        true,
+      ),
+    );
+    const topScorePid = Number(sbTopScoreUrl.searchParams.get("pid"));
+    expect(topScorePid).toBeGreaterThanOrEqual(0);
+    expect(topScorePid).toBeLessThanOrEqual(2);
+
+    expect(
+      parseJsonCandidates({
+        data: [
+          {
+            id: "lowfav",
+            path: "https://w.wallhaven.cc/full/lo/wallhaven-lowfav.jpg",
+            dimension_x: 3840,
+            dimension_y: 2160,
+            favorites: 5,
+          },
+          {
+            id: "highfav",
+            path: "https://w.wallhaven.cc/full/hi/wallhaven-highfav.jpg",
+            dimension_x: 3840,
+            dimension_y: 2160,
+            favorites: 420,
+          },
+        ],
+      }).map((i) => i.credit),
+    ).toEqual(["Wallhaven #highfav"]);
+
+    expect(
+      parseJsonCandidates([
+        {
+          id: 9100,
+          width: 3840,
+          height: 2160,
+          directory: 1,
+          rating: "general",
+          score: 1,
+          tags: "1girl scenery sky",
+          file_url: "https://safebooru.org/images/1/lowscore.jpg",
+        },
+        {
+          id: 9101,
+          width: 3840,
+          height: 2160,
+          directory: 1,
+          rating: "general",
+          score: 12,
+          tags: "1girl scenery sky",
+          file_url: "https://safebooru.org/images/1/highscore.jpg",
+        },
+      ]).map((i) => i.url),
+    ).toEqual(["https://safebooru.org/images/1/highscore.jpg"]);
   });
 });
 

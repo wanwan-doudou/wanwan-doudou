@@ -49,6 +49,7 @@ interface StoredPreferences {
   theme: ThemePreference;
   atmosphereEnabled: boolean;
   autoRotateWallpaper: boolean;
+  autoRotateCovers: boolean;
   atmosphereImage: string;
   atmosphereTitle: string;
   atmosphereCredit: string | null;
@@ -65,9 +66,13 @@ const STORAGE_KEY = "aijiang-prefs-v5";
 const LEGACY_KEYS = ["aijiang-prefs-v4", "aijiang-prefs-v3", "feimo-blog-prefs-v2"] as const;
 export const WALLPAPER_ROTATE_INTERVAL_MS = 10_000;
 const REDUCED_MOTION_ROTATE_INTERVAL_MS = 30_000;
+const WALLPAPER_RETRY_DELAY_MS = 2_500;
 const WALLPAPER_BATCH_SIZE = 12;
 const QUEUE_REFILL_THRESHOLD = 5;
 const MAX_HISTORY_LENGTH = 30;
+const PRELOAD_CONCURRENCY = 2;
+const PRELOAD_TIMEOUT_MS = 10_000;
+const DECODE_TIMEOUT_MS = 1_500;
 const MIN_REMOTE_WALLPAPER_WIDTH = 2560;
 const MIN_REMOTE_WALLPAPER_HEIGHT = 1440;
 const MIN_REMOTE_WALLPAPER_ASPECT = 1.35;
@@ -234,6 +239,7 @@ const DEFAULT_PREFERENCES: StoredPreferences = {
   theme: "light",
   atmosphereEnabled: true,
   autoRotateWallpaper: true,
+  autoRotateCovers: true,
   atmosphereImage: "",
   atmosphereTitle: LOADING_WALLPAPER_TITLE,
   atmosphereCredit: null,
@@ -258,9 +264,13 @@ interface PreferencesContextValue {
   atmosphereSourceUrl: string | null;
   atmosphereResolution: string | null;
   autoRotateWallpaper: boolean;
+  autoRotateCovers: boolean;
+  /** 全站背景每次完成切图时递增，供文章封面与标签吧唧严格同步换图 */
+  coverSyncTick: number;
   wallpaperSwitching: boolean;
   setAtmosphereEnabled: (enabled: boolean) => void;
   setAutoRotateWallpaper: (enabled: boolean) => void;
+  setAutoRotateCovers: (enabled: boolean) => void;
   setAtmosphereBackground: (
     url: string,
     title?: string,
@@ -347,6 +357,10 @@ function readStoredPreferences(): StoredPreferences {
           typeof parsed.autoRotateWallpaper === "boolean"
             ? parsed.autoRotateWallpaper
             : DEFAULT_PREFERENCES.autoRotateWallpaper,
+        autoRotateCovers:
+          typeof parsed.autoRotateCovers === "boolean"
+            ? parsed.autoRotateCovers
+            : DEFAULT_PREFERENCES.autoRotateCovers,
         atmosphereImage,
         atmosphereTitle: atmosphereImage
           ? sanitizedTitle
@@ -418,6 +432,10 @@ function readStoredPreferences(): StoredPreferences {
           typeof prev.autoRotateWallpaper === "boolean"
             ? prev.autoRotateWallpaper
             : DEFAULT_PREFERENCES.autoRotateWallpaper,
+        autoRotateCovers:
+          typeof prev.autoRotateCovers === "boolean"
+            ? prev.autoRotateCovers
+            : DEFAULT_PREFERENCES.autoRotateCovers,
         atmosphereImage: validImage,
         atmosphereTitle: validTitle,
         atmosphereCredit: null,
@@ -452,7 +470,10 @@ function readStoredPreferences(): StoredPreferences {
  * 预加载并完成位图解码，确保像素准备就绪后再交给三阶段状态机淡入，杜绝闪白与撕裂；
  * 对远端壁纸强制校验真 2K+ 横屏门槛（≥2560×1440 且宽高比 ≥1.35），自动拦截低清小图与竖屏图
  */
-export function preloadWallpaperImage(url: string, timeoutMs = 8000): Promise<boolean> {
+export function preloadWallpaperImage(
+  url: string,
+  timeoutMs = PRELOAD_TIMEOUT_MS
+): Promise<boolean> {
   if (!url) return Promise.resolve(false);
   if (decodedWallpaperCache.has(url)) {
     // LRU 命中保活：移至队尾
@@ -465,10 +486,16 @@ export function preloadWallpaperImage(url: string, timeoutMs = 8000): Promise<bo
     const img = new window.Image();
     let settled = false;
     const isRemote = /^https?:\/\//i.test(url);
-    const finish = (ok: boolean) => {
+    const finish = (ok: boolean, abortDownload = false) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      // 超时中止挂起中的巨图下载，避免多张 10MB+ 大图挤爆连接池
+      if (abortDownload) {
+        img.src = "";
+      }
       if (ok) {
         if (decodedWallpaperCache.has(url)) {
           decodedWallpaperCache.delete(url);
@@ -480,7 +507,7 @@ export function preloadWallpaperImage(url: string, timeoutMs = 8000): Promise<bo
       }
       resolve(ok);
     };
-    const timer = window.setTimeout(() => finish(false), timeoutMs);
+    const timer = window.setTimeout(() => finish(false, true), timeoutMs);
     img.referrerPolicy = "no-referrer";
     img.decoding = "async";
     img.onload = () => {
@@ -498,10 +525,19 @@ export function preloadWallpaperImage(url: string, timeoutMs = 8000): Promise<bo
         return;
       }
       if (typeof img.decode === "function") {
+        // 对已下载完成的 2K+ 原画给 decode() 单独短兜底，避免解码稍慢被外层超时误杀
+        let decodeSettled = false;
+        const decodeDone = () => {
+          if (decodeSettled) return;
+          decodeSettled = true;
+          window.clearTimeout(decodeTimer);
+          finish(true);
+        };
+        const decodeTimer = window.setTimeout(decodeDone, DECODE_TIMEOUT_MS);
         void img
           .decode()
           .catch(() => undefined)
-          .finally(() => finish(true));
+          .finally(decodeDone);
       } else {
         finish(true);
       }
@@ -547,32 +583,37 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   );
 
   const [prefs, setPrefs] = useState<StoredPreferences>(DEFAULT_PREFERENCES);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [liveWallpaper, setLiveWallpaper] = useState<ActiveWallpaper | null>(null);
+  const [coverSyncTick, setCoverSyncTick] = useState(0);
   const [wallpaperSwitching, setWallpaperSwitching] = useState(false);
   const [historyState, setHistoryState] = useState<WallpaperHistoryState>({
     items: [],
     index: -1,
   });
 
-  // 全站上游高清壁纸轮播队列（跨路由常驻，12 张大批补货 + 下一张提前预解码）
+  // 全站上游高清壁纸轮播队列（跨路由常驻，12 张大批补货 + 双图并发竞速预解码）
   const queueRef = useRef<WallpaperItem[]>([]);
   const seenRef = useRef<string[]>([]);
+  const hasFetchedBatchRef = useRef(false);
   const fetchingRef = useRef<Promise<void> | null>(null);
   const advancingRef = useRef(false);
   const preloadedNextRef = useRef<ActiveWallpaper | null>(null);
   const preloadingPromiseRef = useRef<Promise<ActiveWallpaper | null> | null>(null);
+  const lastCommittedAtRef = useRef<number>(0);
   const historyRef = useRef<WallpaperHistoryState>(historyState);
-  const resetTimerRef = useRef<(() => void) | null>(null);
+  const resetTimerRef = useRef<((delayMs?: number) => void) | null>(null);
 
   useEffect(() => {
     historyRef.current = historyState;
   }, [historyState]);
 
-  // 客户端水合后读取一次用户本地偏好（含上次缓存的真实上游高清图）
+  // 客户端水合后读取一次用户本地偏好，待 prefsLoaded 为 true 后再启动轮播，彻底消除首帧竞态抢跑
   useEffect(() => {
     if (!hydrated) return;
     // oxlint-disable-next-line react/set-state-in-effect
     setPrefs(readStoredPreferences());
+    setPrefsLoaded(true);
   }, [hydrated]);
 
   const resolvedTheme: ResolvedTheme = "light";
@@ -665,7 +706,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     }
     const work = (async () => {
       try {
-        const query = forceRefresh
+        // 除首次冷启动外一律带 refresh=1 推进服务端富余池游标，杜绝在旧慢图批次中原地打转
+        const shouldRefresh = forceRefresh || hasFetchedBatchRef.current;
+        hasFetchedBatchRef.current = true;
+        const query = shouldRefresh
           ? `/api/wallpaper?count=${WALLPAPER_BATCH_SIZE}&category=all&refresh=1`
           : `/api/wallpaper?count=${WALLPAPER_BATCH_SIZE}&category=all`;
         const res = await fetch(query, { cache: "no-store" });
@@ -698,7 +742,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     await work;
   }, []);
 
-  // 前瞻预加载：后台提前下载并解码下一张高清原画，确保每 10 秒整点零延迟丝滑切图
+  // 前瞻双图并发竞速预加载：两张候选同时预解码，先到先得避免单张大 PNG 卡死整条轮播队列；亚军已解码图回填队头供下轮秒切
   const warmNextWallpaper = useCallback(
     async (forceRefreshBatch: boolean): Promise<ActiveWallpaper | null> => {
       if (preloadedNextRef.current) {
@@ -708,37 +752,76 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         return preloadingPromiseRef.current;
       }
 
+      const toEntry = (item: WallpaperItemWithMeta): ActiveWallpaper => {
+        const resolution = resolveWallpaperResolution(item);
+        const credit = sanitizeOptionalText(item.credit);
+        const sourceUrl = isValidHttpsUrl(item.sourceUrl)
+          ? item.sourceUrl.trim()
+          : undefined;
+        return {
+          url: item.url,
+          title: formatWallpaperTitle(item),
+          ...(credit ? { credit } : {}),
+          ...(sourceUrl ? { sourceUrl } : {}),
+          ...(resolution ? { resolution } : {}),
+        };
+      };
+
       const work = (async (): Promise<ActiveWallpaper | null> => {
         try {
           if (queueRef.current.length <= QUEUE_REFILL_THRESHOLD) {
-            await refillQueue(forceRefreshBatch || seenRef.current.length > 0);
+            await refillQueue(forceRefreshBatch || hasFetchedBatchRef.current);
           }
 
-          let tries = 0;
-          while (tries < 6) {
-            if (queueRef.current.length === 0) {
+          for (let round = 0; round < 3; round++) {
+            if (queueRef.current.length < PRELOAD_CONCURRENCY) {
               await refillQueue(true);
             }
-            const next = queueRef.current.shift() as WallpaperItemWithMeta | undefined;
-            if (!next) break;
-            tries++;
-            if (!isValidUpstreamUrl(next.url)) continue;
-            if (next.url === currentWallpaperRef.current.url) continue;
 
-            const ok = await preloadWallpaperImage(next.url);
-            if (ok) {
-              const resolution = resolveWallpaperResolution(next);
-              const credit = sanitizeOptionalText(next.credit);
-              const sourceUrl = isValidHttpsUrl(next.sourceUrl)
-                ? next.sourceUrl.trim()
-                : undefined;
-              const entry: ActiveWallpaper = {
-                url: next.url,
-                title: formatWallpaperTitle(next),
-                ...(credit ? { credit } : {}),
-                ...(sourceUrl ? { sourceUrl } : {}),
-                ...(resolution ? { resolution } : {}),
-              };
+            const batch: WallpaperItemWithMeta[] = [];
+            const pickedUrls = new Set<string>();
+            while (batch.length < PRELOAD_CONCURRENCY && queueRef.current.length > 0) {
+              const candidate = queueRef.current.shift() as WallpaperItemWithMeta | undefined;
+              if (!candidate) break;
+              if (!isValidUpstreamUrl(candidate.url)) continue;
+              if (candidate.url === currentWallpaperRef.current.url) continue;
+              if (pickedUrls.has(candidate.url)) continue;
+              pickedUrls.add(candidate.url);
+              batch.push(candidate);
+            }
+
+            if (batch.length === 0) break;
+
+            const winner = await new Promise<WallpaperItemWithMeta | null>((resolve) => {
+              let resolved = false;
+              let remaining = batch.length;
+
+              for (const item of batch) {
+                void preloadWallpaperImage(item.url).then((ok) => {
+                  remaining -= 1;
+                  if (ok) {
+                    if (!resolved) {
+                      resolved = true;
+                      resolve(item);
+                    } else if (
+                      item.url !== currentWallpaperRef.current.url &&
+                      !queueRef.current.some((q) => q.url === item.url)
+                    ) {
+                      // 已解码成功的亚军候选放回队头，下一轮直接命中内存缓存零延迟切换
+                      queueRef.current.unshift(item);
+                    }
+                    return;
+                  }
+                  if (!resolved && remaining === 0) {
+                    resolved = true;
+                    resolve(null);
+                  }
+                });
+              }
+            });
+
+            if (winner) {
+              const entry = toEntry(winner);
               preloadedNextRef.current = entry;
               if (queueRef.current.length <= QUEUE_REFILL_THRESHOLD) {
                 void refillQueue(true);
@@ -760,17 +843,25 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const commitWallpaper = useCallback(
     (entry: ActiveWallpaper) => {
+      const hadPrevious = Boolean(currentWallpaperRef.current.url);
+      lastCommittedAtRef.current = Date.now();
       seenRef.current = [...seenRef.current.slice(-49), entry.url];
       pushToHistory(entry);
       setLiveWallpaper(entry);
+      if (hadPrevious) {
+        setCoverSyncTick((v) => v + 1);
+      }
       updatePrefs((prev) => ({ ...prev, lastRemoteWallpaper: entry }));
     },
     [pushToHistory, updatePrefs]
   );
 
   const advanceWallpaper = useCallback(
-    async (forceRefreshBatch: boolean, preferHistoryForward = false) => {
-      if (advancingRef.current) return;
+    async (
+      forceRefreshBatch: boolean,
+      preferHistoryForward = false
+    ): Promise<boolean> => {
+      if (advancingRef.current) return false;
       advancingRef.current = true;
       setWallpaperSwitching(true);
       try {
@@ -783,6 +874,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             if (target && isValidUpstreamUrl(target.url)) {
               const ok = await preloadWallpaperImage(target.url);
               if (ok) {
+                lastCommittedAtRef.current = Date.now();
                 setHistoryState((prev) => ({
                   ...prev,
                   index: Math.min(nextIndex, prev.items.length - 1),
@@ -790,7 +882,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
                 setLiveWallpaper(target);
                 updatePrefs((prev) => ({ ...prev, lastRemoteWallpaper: target }));
                 resetTimerRef.current?.();
-                return;
+                return true;
               }
             }
           }
@@ -802,7 +894,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
           preloadedNextRef.current = null;
           commitWallpaper(ready);
           void warmNextWallpaper(false);
-          return;
+          return true;
         }
 
         preloadedNextRef.current = null;
@@ -811,7 +903,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
           preloadedNextRef.current = null;
           commitWallpaper(ready);
           void warmNextWallpaper(false);
+          return true;
         }
+        return false;
       } finally {
         advancingRef.current = false;
         setWallpaperSwitching(false);
@@ -820,64 +914,86 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     [commitWallpaper, updatePrefs, warmNextWallpaper]
   );
 
-  // 开启全站壁纸且开启自动轮播时：首屏立马拉取并预热队列，每 10 秒零延迟触发平滑淡入淡出
+  // 开启全站壁纸且开启自动轮播时：仅依赖稳定开关状态运行链式自愈调度，不因换图反复拆建定时器
   useEffect(() => {
-    if (!hydrated || !prefs.atmosphereEnabled || !prefs.autoRotateWallpaper) return;
-
-    if (!liveWallpaper) {
-      if (prefs.lastRemoteWallpaper?.url) {
-        // 已有上次真实高清图缓存：立即预热下一张，10 秒后丝滑接力淡入
-        void preloadWallpaperImage(prefs.lastRemoteWallpaper.url);
-        void warmNextWallpaper(false);
-      } else {
-        // 首次冷启动：立刻拉取首张高清原画并紧接着预加载第二张
-        void advanceWallpaper(false, false);
-      }
-    } else if (!preloadedNextRef.current) {
-      void warmNextWallpaper(false);
-    }
+    if (!prefsLoaded || !prefs.atmosphereEnabled || !prefs.autoRotateWallpaper) return;
 
     const intervalMs = prefersReducedMotion
       ? REDUCED_MOTION_ROTATE_INTERVAL_MS
       : WALLPAPER_ROTATE_INTERVAL_MS;
 
+    let cancelled = false;
     let timerId: number | null = null;
 
-    const startTimer = () => {
-      if (timerId !== null) window.clearInterval(timerId);
-      if (document.visibilityState === "hidden") return;
-      timerId = window.setInterval(() => {
-        if (document.visibilityState === "hidden") return;
-        void advanceWallpaper(false, false);
-      }, intervalMs);
+    const clearPending = () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const scheduleNext = (delayMs = intervalMs) => {
+      clearPending();
+      if (cancelled || document.visibilityState === "hidden") return;
+      timerId = window.setTimeout(() => {
+        timerId = null;
+        if (cancelled || document.visibilityState === "hidden") return;
+        void (async () => {
+          const switched = await advanceWallpaper(false, false);
+          if (cancelled) return;
+          // 网络抖动或慢图未拿到时 2.5 秒后自动静默重试，不再傻等下一整轮
+          scheduleNext(switched ? intervalMs : WALLPAPER_RETRY_DELAY_MS);
+        })();
+      }, delayMs);
+    };
+
+    const bootstrap = async () => {
+      const currentUrl = currentWallpaperRef.current.url;
+      if (currentUrl) {
+        lastCommittedAtRef.current = Date.now();
+        void preloadWallpaperImage(currentUrl);
+        void warmNextWallpaper(false);
+        scheduleNext(intervalMs);
+      } else {
+        // 首次无缓存冷启动：先拉取首张高清原画，再按正常 10 秒节拍轮播
+        const switched = await advanceWallpaper(false, false);
+        if (!cancelled) {
+          scheduleNext(switched ? intervalMs : WALLPAPER_RETRY_DELAY_MS);
+        }
+      }
     };
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
-        if (timerId !== null) {
-          window.clearInterval(timerId);
-          timerId = null;
-        }
+        clearPending();
       } else {
-        startTimer();
+        const elapsed = Date.now() - lastCommittedAtRef.current;
+        if (!preloadedNextRef.current) {
+          void warmNextWallpaper(false);
+        }
+        // 切回页面时若距上次换图已满周期，1.2 秒后轻柔接力换图
+        const resumeDelay =
+          lastCommittedAtRef.current > 0 && elapsed >= intervalMs
+            ? 1200
+            : Math.max(1500, intervalMs - Math.max(0, elapsed));
+        scheduleNext(resumeDelay);
       }
     };
 
-    resetTimerRef.current = startTimer;
-    startTimer();
+    resetTimerRef.current = scheduleNext;
     document.addEventListener("visibilitychange", onVisibilityChange);
+    void bootstrap();
 
     return () => {
+      cancelled = true;
       resetTimerRef.current = null;
-      if (timerId !== null) window.clearInterval(timerId);
+      clearPending();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [
-    hydrated,
+    prefsLoaded,
     prefs.atmosphereEnabled,
     prefs.autoRotateWallpaper,
-    prefs.lastRemoteWallpaper,
-    liveWallpaper,
     prefersReducedMotion,
     advanceWallpaper,
     warmNextWallpaper,
@@ -911,6 +1027,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       if (autoRotateWallpaper) {
         resetTimerRef.current?.();
       }
+    },
+    [updatePrefs]
+  );
+
+  const setAutoRotateCovers = useCallback(
+    (autoRotateCovers: boolean) => {
+      updatePrefs((prev) => ({ ...prev, autoRotateCovers }));
     },
     [updatePrefs]
   );
@@ -1058,9 +1181,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       atmosphereSourceUrl: hydrated ? activeSourceUrl : null,
       atmosphereResolution: hydrated ? activeResolution : null,
       autoRotateWallpaper: hydrated ? prefs.autoRotateWallpaper : true,
+      autoRotateCovers: hydrated ? prefs.autoRotateCovers : true,
+      coverSyncTick,
       wallpaperSwitching,
       setAtmosphereEnabled,
       setAutoRotateWallpaper,
+      setAutoRotateCovers,
       setAtmosphereBackground,
       nextWallpaper,
       prevWallpaper,
@@ -1086,9 +1212,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       activeCredit,
       activeSourceUrl,
       activeResolution,
+      coverSyncTick,
       wallpaperSwitching,
       setAtmosphereEnabled,
       setAutoRotateWallpaper,
+      setAutoRotateCovers,
       setAtmosphereBackground,
       nextWallpaper,
       prevWallpaper,

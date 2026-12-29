@@ -137,40 +137,40 @@ export const siteConfig = {
     },
   ],
 
-  // ==================== 优质三源 2K/4K 纯二次元横屏壁纸配置 ====================
+  // ==================== 清透日系高热度 2K/4K 纯二次元横屏壁纸配置 ====================
   wallpaper: {
     /**
-     * Safebooru.org + Wallhaven + Nekosia 三源免代理零 ORB 批量 2K+ 纯二次元壁纸配置：
-     * - 全部返回结构化 JSON 与明确宽高/缩略图，服务端统一校验 rating/purity/纯二次元黑名单标签；
-     * - 服务端强制校验像素 ≥ 2560×1440 且横屏比例 ≥ 1.35，彻底淘汰 1080p 截图与杂图。
+     * Wallhaven（历史高收藏 + 年度热榜 + 晴空风景）+ Safebooru 高分晴空 + Nekosia 精选：
+     * - 聚焦明亮唯美日系二次元画风，按收藏/热度/评分排序而非随机盲抽，严厉排除暗黑/血腥/恐怖/黑白/极简/美漫；
+     * - 服务端强制校验像素 ≥ 2560×1440 且横屏比例 ≥ 1.35，零 ORB 免代理直连。
      */
     remoteSources: [
       {
-        url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=1girl+scenery+width:>=2560+height:>=1440+-comic+-monochrome+-greyscale+-3d+-screenshot",
+        url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&ratios=16x9,16x10,21x9&sorting=favorites&order=desc&q=%2B%22anime%20girls%22+-horror+-blood+-gore+-creepy+-dark+-scary+-demon+-monster+-skull+-zombie+-yandere+-minimalism+-monochrome+-black_and_white+-text+-logo+-dragon_ball+-western+-chainsaw_man",
         category: "illustration" as const,
         format: "json" as const,
-        title: "二次元画境",
+        title: "日系高人气原画",
         batch: true,
       },
       {
-        url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=wallpaper+width:>=2560+height:>=1440+-comic+-monochrome+-greyscale+-3d+-screenshot",
+        url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&ratios=16x9,16x10,21x9&sorting=toplist&topRange=1y&q=%2B%22anime%20girls%22+-horror+-blood+-gore+-creepy+-dark+-scary+-demon+-monster+-skull+-zombie+-yandere+-minimalism+-monochrome+-black_and_white+-text+-logo+-dragon_ball+-western+-chainsaw_man",
         category: "illustration" as const,
         format: "json" as const,
-        title: "二次元原画",
+        title: "年度人气二次元",
         batch: true,
       },
       {
-        url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=scenery+width:>=2560+height:>=1440+-comic+-monochrome+-greyscale+-3d+-screenshot",
+        url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&ratios=16x9,16x10,21x9&sorting=favorites&order=desc&q=%2Bsky+-horror+-blood+-gore+-creepy+-dark+-scary+-demon+-monster+-skull+-zombie+-yandere+-minimalism+-monochrome+-black_and_white+-text+-logo+-dragon_ball+-western+-chainsaw_man",
         category: "scenery" as const,
         format: "json" as const,
-        title: "二次元风景",
+        title: "日系晴空画境",
         batch: true,
       },
       {
-        url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&ratios=16x9,16x10,21x9&sorting=random",
+        url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=1girl+scenery+sky+width:>=2560+height:>=1440+sort:score:desc+-comic+-monochrome+-greyscale+-3d+-screenshot+-blood+-horror+-gore+-dark+-creepy+-yandere+-furry+-ai_generated+-white_background",
         category: "illustration" as const,
         format: "json" as const,
-        title: "2K/4K 二次元壁纸",
+        title: "日系精选原画",
         batch: true,
       },
       {

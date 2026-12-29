@@ -73,6 +73,8 @@ function HeaderView({ isFullHero }: { isFullHero: boolean }) {
     setAtmosphereEnabled,
     autoRotateWallpaper,
     setAutoRotateWallpaper,
+    autoRotateCovers,
+    setAutoRotateCovers,
     wallpaperVeil,
     setWallpaperVeil,
     particlesEnabled,
@@ -318,6 +320,13 @@ function HeaderView({ isFullHero }: { isFullHero: boolean }) {
                     hint="每 10 秒淡入轮播高清原画"
                     checked={atmosphereEnabled && autoRotateWallpaper}
                     onChange={setAutoRotateWallpaper}
+                  />
+                  <ToggleSwitchRow
+                    id="pref-cover-rotate-toggle"
+                    label="封面与吧唧同步轮换"
+                    hint="跟随动态背景同步轮换文章封面与标签吧唧"
+                    checked={autoRotateCovers}
+                    onChange={setAutoRotateCovers}
                   />
                   <ToggleSwitchRow
                     id="pref-particles-toggle"

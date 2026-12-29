@@ -17,6 +17,7 @@ export const MIN_WALLPAPER_ASPECT = 1.35;
 /** 服务端严格擦边/NSFW 完整词黑名单（公开全年龄博客兜底） */
 export const NSFW_BLOCKED_TAGS = new Set([
   "swimsuit",
+  "swimwear",
   "bikini",
   "underwear",
   "panties",
@@ -87,7 +88,31 @@ export const NON_WALLPAPER_BLOCKED_TAGS = new Set([
   "2koma",
   "multiple_views",
   "inset",
+  "horror",
+  "blood",
+  "gore",
+  "guro",
+  "creepy",
+  "scary",
+  "yandere",
+  "skull",
+  "zombie",
+  "demon",
+  "dark_persona",
+  "furry",
+  "anthropomorphic",
+  "ai_generated",
+  "stable_diffusion",
 ]);
+
+const MIN_WALLHAVEN_FAVORITES = 20;
+const MIN_SAFEBOORU_SCORE = 3;
+
+const WALLHAVEN_ROLLING_TOPLISTS = [
+  { topRange: "1M", maxPage: 2 },
+  { topRange: "3M", maxPage: 4 },
+  { topRange: "1y", maxPage: 10 },
+] as const;
 
 const NON_STATIC_IMAGE_EXT = /\.(?:mp4|webm|zip|swf|gif)(?:$|\?)/i;
 
@@ -258,6 +283,16 @@ function parseTopLevelArrayEntry(entry: unknown): ResolvedWallpaperCandidate | n
   if (isSafebooruOrg) {
     if (item.rating !== "general" && item.rating !== "safe") return null;
     if (hasBlockedTag(item.tags, true)) return null;
+    const rawScore = item.score;
+    const score =
+      typeof rawScore === "number"
+        ? rawScore
+        : typeof rawScore === "string" && rawScore.trim() !== ""
+          ? Number(rawScore)
+          : undefined;
+    if (typeof score === "number" && Number.isFinite(score) && score < MIN_SAFEBOORU_SCORE) {
+      return null;
+    }
 
     const url = normalizeCandidateUrl(item.file_url);
     if (!url || !isStaticImageUrl(url)) return null;
@@ -347,12 +382,25 @@ function parseNekosiaEntry(entry: unknown): ResolvedWallpaperCandidate | null {
 export function parseJsonCandidates(payload: unknown): ResolvedWallpaperCandidate[] {
   if (!payload || typeof payload !== "object") return [];
 
-  // 0. 顶层 JSON 数组（Safebooru.org）
+  // 0. 顶层 JSON 数组（Safebooru.org）：按同目录相邻 ID (±20) 去重避免同画师表情差分连出
   if (Array.isArray(payload)) {
     const items: ResolvedWallpaperCandidate[] = [];
+    const seenSafebooruDirs = new Map<string, number[]>();
     for (const entry of payload) {
       const parsed = parseTopLevelArrayEntry(entry);
-      if (parsed) items.push(parsed);
+      if (!parsed) continue;
+      if (entry && typeof entry === "object" && "directory" in entry && "id" in entry) {
+        const rec = entry as Record<string, unknown>;
+        const dir = String(rec.directory ?? "");
+        const numId = Number(rec.id);
+        if (dir && Number.isFinite(numId) && numId > 0) {
+          const prevIds = seenSafebooruDirs.get(dir) ?? [];
+          if (prevIds.some((prev) => Math.abs(prev - numId) <= 20)) continue;
+          prevIds.push(numId);
+          seenSafebooruDirs.set(dir, prevIds);
+        }
+      }
+      items.push(parsed);
     }
     return items;
   }
@@ -380,6 +428,14 @@ export function parseJsonCandidates(payload: unknown): ResolvedWallpaperCandidat
       }
       if (!entry || typeof entry !== "object") continue;
       const item = entry as Record<string, unknown>;
+      // 线上 Wallhaven 热度接口附带 favorites 时强制剔除低人气杂图，仅留高热度精品
+      if (
+        typeof item.favorites === "number" &&
+        Number.isFinite(item.favorites) &&
+        item.favorites < MIN_WALLHAVEN_FAVORITES
+      ) {
+        continue;
+      }
       const hasWallhavenPath = typeof item.path === "string" && item.path.trim().length > 0;
       const url = normalizeCandidateUrl(item.path ?? item.url ?? item.imgurl);
       if (!url || !isStaticImageUrl(url)) continue;
@@ -436,13 +492,33 @@ export function buildRequestUrl(source: RemoteWallpaperSource, forceRefresh?: bo
   if (parsed.hostname === "safebooru.org" && parsed.pathname === "/index.php") {
     if (forceRefresh || !parsed.searchParams.has("pid")) {
       const tags = (parsed.searchParams.get("tags") ?? "").toLowerCase();
-      // 实测 2K+ 条件下 scenery / 1girl+scenery 在 0..14 页、wallpaper 在 0..16 页稳定高命中不翻空页
-      const maxPidExclusive = tags.includes("scenery") ? 15 : 17;
+      // 高分排序源仅取最高分前 3 页避免落入低分区；常规源维持原安全页范围
+      const maxPidExclusive = tags.includes("sort:score:desc")
+        ? 3
+        : tags.includes("scenery")
+          ? 15
+          : 17;
       parsed.searchParams.set("pid", String(randomInt(0, maxPidExclusive)));
     }
     return parsed.href;
   }
   if (parsed.hostname === "wallhaven.cc" && parsed.pathname.startsWith("/api/v1/search")) {
+    const sorting = (parsed.searchParams.get("sorting") ?? "").toLowerCase();
+    if (sorting === "toplist") {
+      // 在本月 / 季度 / 年度热榜间动态轮换，持续引入当季新番与画师新作活水
+      const windowCfg =
+        WALLHAVEN_ROLLING_TOPLISTS[randomInt(0, WALLHAVEN_ROLLING_TOPLISTS.length)]!;
+      parsed.searchParams.set("topRange", windowCfg.topRange);
+      parsed.searchParams.set("page", String(randomInt(1, windowCfg.maxPage + 1)));
+      return parsed.href;
+    }
+    if (sorting === "favorites") {
+      // 保留收藏排行并拉宽深池：日系少女前 120 页（2,880 张 ★50+），日系晴空前 45 页（1,080 张 ★45+）
+      const q = (parsed.searchParams.get("q") ?? "").toLowerCase();
+      const maxPage = q.includes("sky") ? 45 : 120;
+      parsed.searchParams.set("page", String(randomInt(1, maxPage + 1)));
+      return parsed.href;
+    }
     if (forceRefresh) {
       parsed.searchParams.set("sorting", "random");
       parsed.searchParams.set("seed", randomBytes(3).toString("hex"));
