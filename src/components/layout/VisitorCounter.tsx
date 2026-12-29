@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Eye } from "lucide-react";
 import type { SiteStatsSnapshot } from "@/lib/content/types";
 
 const SESSION_KEY = "feimo-site-view-reported";
-
-const MIN_VISIBLE_VIEWS = 100;
 
 export function VisitorCounter() {
   const [stats, setStats] = useState<SiteStatsSnapshot | null>(null);
@@ -15,9 +14,13 @@ export function VisitorCounter() {
 
     const loadAndReport = async () => {
       try {
-        const alreadyReported =
-          typeof window !== "undefined" &&
-          window.sessionStorage.getItem(SESSION_KEY) === "1";
+        const alreadyReported = (() => {
+          try {
+            return window.sessionStorage.getItem(SESSION_KEY) === "1";
+          } catch {
+            return false;
+          }
+        })();
 
         if (!alreadyReported) {
           const postRes = await fetch("/api/metrics/view", {
@@ -54,25 +57,28 @@ export function VisitorCounter() {
     };
   }, []);
 
-  // 冷启动阶段保留静默访问上报，但前台达到一定体量后再展示累计阅读
-  if (!stats || stats.totalViews < MIN_VISIBLE_VIEWS) {
+  if (!stats || typeof stats.totalViews !== "number") {
     return null;
   }
 
   return (
-    <div className="pt-1">
-      <span className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-ink-muted tabular-nums">
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 rounded-full bg-accent/80"
-        />
+    <>
+      <span
+        aria-hidden="true"
+        className="hidden h-3 w-px bg-border-strong/70 sm:inline-block"
+      />
+      <span
+        aria-label={`累计访问 ${stats.totalViews} 次`}
+        className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.04em] text-ink-muted tabular-nums"
+      >
+        <Eye className="h-3 w-3 text-accent/85" aria-hidden="true" />
         <span>
-          累计阅读{" "}
-          <strong className="font-medium text-ink-secondary">
+          访问量{" "}
+          <strong className="font-semibold text-foreground">
             {stats.totalViews.toLocaleString("zh-CN")}
           </strong>
         </span>
       </span>
-    </div>
+    </>
   );
 }

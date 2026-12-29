@@ -14,17 +14,25 @@ interface CoverCandidate {
   url: string;
 }
 
-let cachedCovers: CoverCandidate[] | null = null;
+let currentBatchCovers: CoverCandidate[] | null = null;
 let inflightRequest: Promise<CoverCandidate[]> | null = null;
+let activeCoverMounts = 0;
+let batchGeneration = 0;
+let batchResetTimer: ReturnType<typeof setTimeout> | null = null;
 
-function fetchSharedCovers(): Promise<CoverCandidate[]> {
-  if (cachedCovers && cachedCovers.length > 0) {
-    return Promise.resolve(cachedCovers);
+// 离开文章列表页超过 80ms 后清空当前批次（既避开开发模式 StrictMode 瞬时双挂载，又保证每次回首页/标签页都换全新一批封面）
+const BATCH_RESET_DELAY_MS = 80;
+
+function fetchBatchCovers(): Promise<CoverCandidate[]> {
+  if (currentBatchCovers && currentBatchCovers.length > 0) {
+    return Promise.resolve(currentBatchCovers);
   }
   if (inflightRequest) return inflightRequest;
 
-  // 一次拉取 12 张 2K+ 富余池封面，满足整页 3×3（9 张）零重复分配
-  inflightRequest = fetch("/api/wallpaper?count=12&category=all", {
+  const requestGen = batchGeneration;
+
+  // 同屏所有文章卡片共享同一份 refresh=1 请求，1 次拉取 12 张 2K+ 富余池封面，保证每次进页换新且同页 3×3 零撞图
+  const request = fetch("/api/wallpaper?count=12&category=all&refresh=1", {
     cache: "no-store",
   })
     .then(async (res) => {
@@ -36,42 +44,78 @@ function fetchSharedCovers(): Promise<CoverCandidate[]> {
           thumbUrl: item.thumbUrl || item.url,
           url: item.url,
         }));
-      if (items.length > 0) {
-        cachedCovers = items;
+      if (
+        items.length > 0 &&
+        activeCoverMounts > 0 &&
+        requestGen === batchGeneration
+      ) {
+        currentBatchCovers = items;
       }
       return items;
     })
     .catch(() => [] as CoverCandidate[])
     .finally(() => {
-      inflightRequest = null;
+      if (inflightRequest === request) {
+        inflightRequest = null;
+      }
     });
 
-  return inflightRequest;
+  inflightRequest = request;
+  return request;
 }
 
 /**
  * 无专属封面文章的二次元画报封面：
- * - 按当页顺序槽位（index + 2 避开首张全局背景）从 12 张池中顺序取图，彻底杜绝同页多卡撞图；
- * - 选中后在当前会话锁定，绝不随 10 秒背景轮播闪烁。
+ * - 每次进入首页或标签列表页均从服务端富余池切出全新一批封面，同屏多卡共享单次请求且按顺序槽位零撞图；
+ * - 停留在当前页浏览期间保持稳定，不随 10 秒背景轮播闪烁。
  */
 export function PostAnimeCover({
   index = 0,
   alt,
 }: PostAnimeCoverProps) {
   const [candidate, setCandidate] = useState<CoverCandidate | null>(() => {
-    if (!cachedCovers || cachedCovers.length === 0) return null;
-    const pick = (index + 2) % cachedCovers.length;
-    return cachedCovers[pick] ?? null;
+    if (
+      activeCoverMounts > 0 &&
+      currentBatchCovers &&
+      currentBatchCovers.length > 0
+    ) {
+      const pick = (index + 2) % currentBatchCovers.length;
+      return currentBatchCovers[pick] ?? null;
+    }
+    return null;
   });
   const [src, setSrc] = useState<string | null>(
     () => candidate?.thumbUrl ?? null
   );
   const [loaded, setLoaded] = useState(false);
 
+  // 维护当前列表页存活卡片计数：所有卡片均卸载并离开超过 80ms 后重置批次，下次进页自动换新
+  useEffect(() => {
+    if (batchResetTimer !== null) {
+      clearTimeout(batchResetTimer);
+      batchResetTimer = null;
+    }
+    activeCoverMounts += 1;
+
+    return () => {
+      activeCoverMounts = Math.max(0, activeCoverMounts - 1);
+      if (activeCoverMounts === 0) {
+        batchResetTimer = setTimeout(() => {
+          batchResetTimer = null;
+          if (activeCoverMounts === 0) {
+            batchGeneration += 1;
+            currentBatchCovers = null;
+            inflightRequest = null;
+          }
+        }, BATCH_RESET_DELAY_MS);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
     if (candidate) return;
-    void fetchSharedCovers().then((list) => {
+    void fetchBatchCovers().then((list) => {
       if (!active || list.length === 0) return;
       const pick = (index + 2) % list.length;
       const chosen = list[pick] ?? list[0];

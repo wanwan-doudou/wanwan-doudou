@@ -14,6 +14,7 @@ import {
 } from "@/lib/content/urls";
 import { siteConfig } from "@/config/site";
 import { PostContent } from "@/components/post/PostContent";
+import { PostBackButton } from "@/components/post/PostBackButton";
 import { PostHeroWallpaper } from "@/components/post/PostHeroWallpaper";
 import { TableOfContents } from "@/components/post/TableOfContents";
 import { ReadingProgressBar } from "@/components/post/ReadingProgressBar";
@@ -118,6 +119,7 @@ export default async function PostPage({ params }: PageProps) {
 
       {/* 顶部无缝通透标题区（与下方正文列宽严格对齐，零黑边硬断层） */}
       <PostHeroWallpaper
+        postId={post.id}
         explicitCover={post.cover}
         postTitle={post.title}
         categoryName={post.category.name}
@@ -156,6 +158,11 @@ export default async function PostPage({ params }: PageProps) {
                 <div className="mx-auto max-w-[70ch]">
                   <PostContent key={post.id} content={post.html} />
                 </div>
+              </div>
+
+              {/* 文章底部返回按钮 */}
+              <div className="mt-6 flex items-center justify-start">
+                <PostBackButton />
               </div>
 
               {/* 相关延伸阅读 */}

@@ -24,6 +24,8 @@ beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-metrics-"));
   vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
   vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+  vi.stubEnv("KV_REST_API_URL", "");
+  vi.stubEnv("KV_REST_API_TOKEN", "");
   vi.stubEnv("METRICS_DB_PATH", path.join(dir, "new", "metrics.sqlite"));
   delete runtime.blogMetricsStore;
 });
@@ -185,5 +187,12 @@ describe("存储适配器", () => {
     fetcher.mockResolvedValueOnce(Response.json({ error: "unavailable" }));
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await site(request("GET"))).status).toBe(503);
+  });
+  it("Vercel Storage 注入的 KV_REST_API_* 环境变量同样自动启用 Redis 持久化", () => {
+    vi.stubEnv("KV_REST_API_URL", "https://kv.example");
+    vi.stubEnv("KV_REST_API_TOKEN", "kv-token");
+    const store = getMetricsStore();
+    expect(store).toBeInstanceOf(UpstashRedisMetricsStore);
+    expect(store.mode).toBe("redis");
   });
 });

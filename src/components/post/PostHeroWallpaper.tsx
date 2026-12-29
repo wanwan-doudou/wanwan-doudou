@@ -5,12 +5,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Image as ImageIcon } from "lucide-react";
 import { AnimeTooltip } from "@/components/anime/AnimeTooltip";
+import { PostViewCounter } from "@/components/post/PostViewCounter";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { TaxonomyTerm } from "@/lib/content/types";
 import { getCategoryHref, getTagHref } from "@/lib/content/urls";
 import { cn } from "@/lib/utils";
 
 interface PostHeroWallpaperProps {
+  postId?: string;
   explicitCover?: string;
   postTitle: string;
   categoryName?: string;
@@ -30,6 +32,7 @@ interface PostHeroWallpaperProps {
  * - 水平网格列宽与下方正文阅读卡片严格左对齐，标题、日期与标签紧凑收拢，自然衔接正文卡片。
  */
 export function PostHeroWallpaper({
+  postId,
   explicitCover,
   postTitle,
   categoryName,
@@ -122,7 +125,7 @@ export function PostHeroWallpaper({
                 {postTitle}
               </h1>
 
-              {(date || tags.length > 0) && (
+              {(date || postId || tags.length > 0) && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5 text-xs text-white/90">
                   {date && (
                     <time
@@ -133,7 +136,14 @@ export function PostHeroWallpaper({
                     </time>
                   )}
 
-                  {date && tags.length > 0 && (
+                  {postId && (
+                    <PostViewCounter
+                      postId={postId}
+                      showLeadingDot={Boolean(date)}
+                    />
+                  )}
+
+                  {(date || postId) && tags.length > 0 && (
                     <span
                       aria-hidden="true"
                       className="text-white/45 select-none"

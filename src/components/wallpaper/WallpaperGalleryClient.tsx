@@ -85,13 +85,13 @@ export function WallpaperGalleryClient() {
     []
   );
 
-  // 首屏挂载直接命中服务端高速缓存池（不带 refresh=1），配合 3×3 整齐满排秒开
+  // 每次进入壁纸画廊均带 refresh=1 从服务端富余缓冲池毫秒级切出全新一批 2K+ 画作
   useEffect(() => {
     const controller = new AbortController();
     const run = async () => {
       try {
         const res = await fetch(
-          `/api/wallpaper?count=${GALLERY_BATCH_SIZE}&category=all`,
+          `/api/wallpaper?count=${GALLERY_BATCH_SIZE}&category=all&refresh=1`,
           { cache: "no-store", signal: controller.signal }
         );
         if (!res.ok) throw new Error("API failed");

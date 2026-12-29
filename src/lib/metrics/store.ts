@@ -56,7 +56,13 @@ const runtime = globalThis as typeof globalThis & { blogMetricsStore?: MetricsSt
 export function getMetricsStore(): MetricsStore {
   if (runtime.blogMetricsStore) return runtime.blogMetricsStore;
   let store: MetricsStore;
-  const url = process.env.UPSTASH_REDIS_REST_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // 兼容标准 Upstash 环境变量与 Vercel Storage / Marketplace 自动注入的 KV_REST_API_* 变量名
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
+    process.env.KV_REST_API_URL?.trim();
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
+    process.env.KV_REST_API_TOKEN?.trim();
   if (url && token) store = new UpstashRedisMetricsStore(url, token, siteConfig.siteId);
   else {
     try {
