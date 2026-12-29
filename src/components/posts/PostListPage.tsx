@@ -1,46 +1,61 @@
-import { getAllPosts } from "@/lib/posts";
-import { PostCard } from "@/components/posts/PostCard";
-import { Pagination } from "@/components/posts/Pagination";
-import { Sidebar } from "@/components/layout/Sidebar";
 import { siteConfig } from "@/config/site";
+import {
+  getAllPostsMeta,
+  getPaginatedPosts,
+} from "@/lib/content/repository";
+import { AnimeHeroStage } from "@/components/anime/AnimeHeroStage";
+import { PageAnimeBanner } from "@/components/anime/PageAnimeBanner";
+import { InteractivePostFeed } from "@/components/posts/InteractivePostFeed";
+import { cn } from "@/lib/utils";
 
 interface PostListPageProps {
   currentPage: number;
+  categorySlug?: string;
 }
 
-// 首页 "/" 与 "/page/[page]" 共用的文章列表主体，避免两处分页渲染逻辑走样
-export async function PostListPage({ currentPage }: PostListPageProps) {
-  const { posts, totalPages } = await getAllPosts(
-    currentPage,
-    siteConfig.postsPerPage
-  );
+export function PostListPage({ currentPage, categorySlug }: PostListPageProps) {
+  const isFirstLanding = currentPage === 1 && !categorySlug;
+  const allPosts = getAllPostsMeta();
+
+  const { totalPages, category } = getPaginatedPosts({
+    page: currentPage,
+    pageSize: siteConfig.postsPerPage,
+    category: categorySlug,
+  });
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* 主内容区 */}
-        <div className="flex-1">
-          {posts.length === 0 ? (
-            <div className="bg-transparent border border-white/10 rounded-lg p-8 text-center">
-              <p className="text-white text-lg">暂无文章</p>
-              <p className="text-white text-sm mt-2">
-                请在 content/posts 目录下添加 Markdown 文章
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-6">
-                {posts.map((post) => (
-                  <PostCard key={post.slug} post={post} />
-                ))}
-              </div>
-              <Pagination currentPage={currentPage} totalPages={totalPages} />
-            </>
-          )}
-        </div>
+    <div>
+      {/* 首页电影感全屏画境 Hero；直接访问分类或分页链接时衔接全景动漫横幅 */}
+      {isFirstLanding ? (
+        <AnimeHeroStage />
+      ) : (
+        <PageAnimeBanner
+          title={category ? category.name : "全部文章"}
+          subtitle={
+            category?.description ||
+            `第 ${currentPage} / ${Math.max(totalPages, 1)} 页`
+          }
+          verticalLabel="次元手记 · 分类卷宗"
+        />
+      )}
 
-        {/* 侧边栏 */}
-        <Sidebar />
+      {/* 透明内容容器：全站统一 max-w-6xl px-6 sm:px-8 严格对齐，预留舒适画境呼吸空间 */}
+      <div className="relative z-10">
+        <div
+          className={cn(
+            "mx-auto max-w-6xl space-y-10 px-6 sm:px-8",
+            isFirstLanding
+              ? "pb-24 pt-12 sm:pb-32 sm:pt-16"
+              : "min-h-[54vh] pb-24 pt-4 sm:pb-28 sm:pt-6"
+          )}
+        >
+          <InteractivePostFeed
+            allPosts={allPosts}
+            pageSize={siteConfig.postsPerPage}
+            initialPage={currentPage}
+            initialCategory={categorySlug}
+          />
+        </div>
       </div>
     </div>
   );

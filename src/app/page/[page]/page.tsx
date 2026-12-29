@@ -1,5 +1,5 @@
 import { notFound, permanentRedirect } from "next/navigation";
-import { getAllPosts } from "@/lib/posts";
+import { getPaginatedPosts } from "@/lib/content/repository";
 import { PostListPage } from "@/components/posts/PostListPage";
 import { siteConfig } from "@/config/site";
 
@@ -7,8 +7,11 @@ interface PageProps {
   params: Promise<{ page: string }>;
 }
 
-async function getTotalPages(): Promise<number> {
-  const { totalPages } = await getAllPosts(1, siteConfig.postsPerPage);
+function getTotalPages(): number {
+  const { totalPages } = getPaginatedPosts({
+    page: 1,
+    pageSize: siteConfig.postsPerPage,
+  });
   return totalPages;
 }
 
@@ -19,8 +22,7 @@ function parsePageParam(page: string): number | null {
 }
 
 export async function generateStaticParams() {
-  const totalPages = await getTotalPages();
-  // 第 1 页由首页 "/" 承载，这里只预渲染第 2 页起
+  const totalPages = getTotalPages();
   return Array.from({ length: Math.max(totalPages - 1, 0) }, (_, index) => ({
     page: String(index + 2),
   }));
@@ -29,28 +31,30 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps) {
   const { page } = await params;
   const currentPage = parsePageParam(page);
-  const totalPages = await getTotalPages();
+  const totalPages = getTotalPages();
 
   if (currentPage === null || currentPage > totalPages) {
     return { title: "页面未找到" };
   }
 
   return {
-    title: `文章列表 - 第 ${currentPage} 页`,
+    title: `次元手记 · 第 ${currentPage} 页`,
     description: `${siteConfig.description} - 第 ${currentPage} 页`,
+    alternates: {
+      canonical: currentPage === 1 ? "/" : `/page/${currentPage}`,
+    },
   };
 }
 
 export default async function PostsPaginationPage({ params }: PageProps) {
   const { page } = await params;
   const currentPage = parsePageParam(page);
-  const totalPages = await getTotalPages();
+  const totalPages = getTotalPages();
 
   if (currentPage === null || currentPage > totalPages) {
     notFound();
   }
 
-  // 第 1 页的正规地址是 "/"，重定向避免同一批文章有两个 URL
   if (currentPage === 1) {
     permanentRedirect("/");
   }

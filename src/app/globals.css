@@ -1,189 +1,1014 @@
 @import "tailwindcss";
-@config "../../tailwind.config.ts";
+@import "tw-animate-css";
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-sakura: var(--sakura);
+  --color-sakura-soft: var(--sakura-soft);
+  --color-starlight: var(--starlight);
+  --color-starlight-soft: var(--starlight-soft);
+  --color-jade: var(--jade);
+  --color-jade-soft: var(--jade-soft);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  /* 基础组件语义令牌 */
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface-elevated);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-foreground);
+  --color-secondary: var(--surface-subtle);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-subtle);
+  --color-muted-foreground: var(--ink-muted);
+  --color-destructive: #d95375;
+  --color-destructive-foreground: #ffffff;
+  --color-input: var(--border-strong);
+  --color-ring: var(--accent);
+
+  --font-sans: var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-mono: var(--font-geist-mono), "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-
-
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
+/* ============================================================
+   日系番剧官网 · 极简通透画册双主题系统
+   全站底层为持续淡入淡出高清壁纸，前景采用素雅毛玻璃画册面板
+   Light：白露纸感（高对比深墨文字 + 唯一樱绯点缀 + 柔和玻璃发丝线）
+   Dark：星夜画册（哑光暗夜玻璃 + 清明月白 + 唯一月樱点缀）
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --bg: #faf9f7;
+  --surface: #ffffff;
+  --surface-subtle: #f2f0ec;
+  --surface-elevated: #ffffff;
+  --ink: #1a1d24;
+  --ink-secondary: #484e5a;
+  --ink-muted: #707785;
+  --accent: #d95375;
+  --accent-hover: #c44162;
+  --accent-foreground: #ffffff;
+  --accent-soft: rgba(217, 83, 117, 0.1);
+  --sakura: #d95375;
+  --sakura-hover: #c44162;
+  --sakura-soft: rgba(217, 83, 117, 0.1);
+  --starlight: #b88a44;
+  --starlight-soft: rgba(184, 138, 68, 0.12);
+  --jade: #2f856b;
+  --jade-soft: rgba(47, 133, 107, 0.12);
+  --border: rgba(26, 29, 36, 0.11);
+  --border-strong: rgba(26, 29, 36, 0.19);
+  --code-bg: rgba(246, 244, 240, 0.9);
+  --code-header-bg: rgba(239, 236, 230, 0.92);
+  --shadow-soft: 0 8px 30px -12px rgba(15, 23, 42, 0.14);
+  --shadow-panel: 0 20px 48px -20px rgba(15, 23, 42, 0.2);
+  --radius: 0.75rem;
 }
 
-
+.dark {
+  color-scheme: dark;
+  --bg: #0f1117;
+  --surface: #161922;
+  --surface-subtle: #1e222e;
+  --surface-elevated: #191d28;
+  --ink: #efeff2;
+  --ink-secondary: #b4bac8;
+  --ink-muted: #82899a;
+  --accent: #f07c9a;
+  --accent-hover: #f597b0;
+  --accent-foreground: #0f1117;
+  --accent-soft: rgba(240, 124, 154, 0.14);
+  --sakura: #f07c9a;
+  --sakura-hover: #f597b0;
+  --sakura-soft: rgba(240, 124, 154, 0.14);
+  --starlight: #d6b274;
+  --starlight-soft: rgba(214, 178, 116, 0.14);
+  --jade: #5ab697;
+  --jade-soft: rgba(90, 182, 151, 0.14);
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.19);
+  --code-bg: rgba(19, 22, 31, 0.9);
+  --code-header-bg: rgba(26, 30, 42, 0.92);
+  --shadow-soft: 0 12px 32px -14px rgba(0, 0, 0, 0.52);
+  --shadow-panel: 0 24px 56px -18px rgba(0, 0, 0, 0.7);
+}
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    text-size-adjust: 100%;
+    background-color: #0f1117;
+    color: var(--ink);
+  }
+
   * {
-    @apply border-border;
+    border-color: var(--border);
   }
+
   body {
-    @apply bg-background text-foreground;
+    background-color: #0f1117;
+    color: var(--ink);
+    font-feature-settings: "kern" 1, "liga" 1;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
-/* 自定义滚动条 */
+/* ============================================================
+   日系极简通透毛玻璃画册共享原语（置于 @layer components 支持工具类按需覆写）
+   ============================================================ */
+@layer components {
+  /* 高雅通透温润水晶毛玻璃画册卡片：拒绝发灰发脏，透出底层画境同时保持极高文字可读性 */
+  .editorial-surface,
+  .anime-card,
+  .anime-dialogue-box,
+  .glass-panel {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 253, 254, 0.89) 0%,
+      rgba(255, 249, 252, 0.83) 100%
+    );
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.74);
+    border-radius: var(--radius);
+    box-shadow:
+      0 10px 30px -14px rgba(32, 24, 48, 0.13),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  .dark .editorial-surface,
+  .dark .anime-card,
+  .dark .anime-dialogue-box,
+  .dark .glass-panel {
+    background-color: rgba(14, 17, 26, 0.72);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.52);
+  }
+
+  /* 长文与代码专属高对比毛玻璃阅读面板 */
+  .anime-reading-surface {
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 36px -14px rgba(15, 23, 42, 0.16);
+  }
+
+  .dark .anime-reading-surface {
+    background-color: rgba(14, 17, 26, 0.86);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.62);
+  }
+
+  /* 建筑感 1px 发丝线 */
+  .editorial-hairline {
+    border-color: var(--border);
+  }
+
+  /* 日系竖排排版工具类 */
+  .writing-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+  }
+
+  /* 素雅半透栏 */
+  .anime-bar,
+  .glass-bar {
+    background-color: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .dark .anime-bar,
+  .dark .glass-bar {
+    background-color: rgba(15, 17, 23, 0.75);
+  }
+
+  /* 旧类平稳降级：平直排印、纯正墨色，杜绝斜切与彩虹渐变 */
+  .anime-slant,
+  .anime-unslant {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .anime-gradient-text {
+    color: var(--ink);
+  }
+
+  /* ============================================================
+     日系二次元画册质感与克制光影悬浮交互体系
+     兼顾「白露樱空」亮色与「星夜画册」暗色，轻盈通透不厚重
+     ============================================================ */
+  .anime-glass-card {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 253, 254, 0.91) 0%,
+      rgba(255, 249, 252, 0.85) 100%
+    );
+    backdrop-filter: blur(24px) saturate(165%);
+    -webkit-backdrop-filter: blur(24px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: var(--radius);
+    box-shadow:
+      0 10px 32px -14px rgba(32, 24, 48, 0.14),
+      0 2px 10px -4px rgba(217, 83, 117, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    transition:
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 320ms ease,
+      box-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 320ms ease;
+  }
+
+  .anime-glass-card:hover,
+  .anime-glass-card:focus-within {
+    transform: translateY(-4px);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 245, 249, 0.92) 100%
+    );
+    border-color: rgba(217, 83, 117, 0.46);
+    box-shadow:
+      0 22px 48px -18px rgba(217, 83, 117, 0.26),
+      0 10px 26px -12px rgba(139, 92, 246, 0.14),
+      0 0 0 1px rgba(217, 83, 117, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  }
+
+  .dark .anime-glass-card {
+    background-color: rgba(14, 17, 26, 0.74);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 12px 32px -14px rgba(0, 0, 0, 0.54),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .dark .anime-glass-card:hover,
+  .dark .anime-glass-card:focus-within {
+    background-color: rgba(18, 22, 34, 0.84);
+    border-color: rgba(240, 124, 154, 0.45);
+    box-shadow:
+      0 22px 48px -16px rgba(0, 0, 0, 0.7),
+      0 0 28px -8px rgba(240, 124, 154, 0.28),
+      0 0 18px -6px rgba(167, 139, 250, 0.18),
+      0 0 0 1px rgba(240, 124, 154, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  /* 斜向玻璃轻光泽扫过（悬浮时轻柔掠过一次，如翻动烫金画册页） */
+  .anime-sheen {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  .anime-sheen::after {
+    content: "";
+    position: absolute;
+    inset: -20% 0;
+    width: 46%;
+    background: linear-gradient(
+      105deg,
+      transparent 18%,
+      rgba(255, 255, 255, 0.42) 48%,
+      rgba(255, 214, 226, 0.24) 56%,
+      transparent 80%
+    );
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+
+  .dark .anime-sheen::after {
+    background: linear-gradient(
+      105deg,
+      transparent 18%,
+      rgba(255, 255, 255, 0.1) 48%,
+      rgba(240, 124, 154, 0.16) 56%,
+      transparent 80%
+    );
+  }
+
+  .group:hover > .anime-sheen::after,
+  .group:focus-visible > .anime-sheen::after {
+    animation: anime-sheen-sweep 820ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* ============================================================
+     GitHub 灵感星芒流光卡片体系（替代直角取景角标）
+     光标跟随星云柔光 + 1px 棱光边框 + 错落闪烁四角星芒
+     ============================================================ */
+  .starlight-card {
+    --star-x: 50%;
+    --star-y: 0%;
+  }
+
+  .starlight-spotlight {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 360ms ease;
+    background: radial-gradient(
+      340px circle at var(--star-x) var(--star-y),
+      rgba(244, 114, 153, 0.16) 0%,
+      rgba(167, 139, 250, 0.1) 38%,
+      transparent 72%
+    );
+  }
+
+  .starlight-card-media > .starlight-spotlight {
+    z-index: 18;
+    background: radial-gradient(
+      280px circle at var(--star-x) var(--star-y),
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(244, 114, 153, 0.16) 35%,
+      transparent 70%
+    );
+  }
+
+  .starlight-card:hover > .starlight-spotlight,
+  .starlight-card:focus-within > .starlight-spotlight {
+    opacity: 1;
+  }
+
+  /* 1px 光标跟随棱光边框（利用 CSS mask-composite 仅点亮 1.5px 边线） */
+  .starlight-border-glow {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 21;
+    border-radius: inherit;
+    padding: 1.5px;
+    opacity: 0;
+    transition: opacity 320ms ease;
+    background: radial-gradient(
+      220px circle at var(--star-x) var(--star-y),
+      rgba(244, 114, 153, 0.92) 0%,
+      rgba(167, 139, 250, 0.65) 42%,
+      rgba(255, 255, 255, 0.18) 72%,
+      transparent 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+
+  .starlight-card:hover > .starlight-border-glow,
+  .starlight-card:focus-within > .starlight-border-glow {
+    opacity: 1;
+  }
+
+  .anime-star-twinkle {
+    animation-name: anime-star-twinkle;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
+  }
+
+  /* 全站统一通透暗调星辉玻璃卡片（替代奶白底板，与归档/标签/画报卡和闪烁星芒 100% 契合） */
+  .anime-star-glass {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      rgba(14, 17, 28, 0.46) 0%,
+      rgba(20, 22, 36, 0.36) 100%
+    );
+    backdrop-filter: blur(14px) saturate(145%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius);
+    box-shadow:
+      0 14px 36px -14px rgba(0, 0, 0, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    transition:
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 300ms ease,
+      box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 300ms ease;
+  }
+
+  .anime-star-glass:hover,
+  .anime-star-glass:focus-within {
+    transform: translateY(-4px);
+    background: linear-gradient(
+      145deg,
+      rgba(16, 19, 32, 0.58) 0%,
+      rgba(26, 22, 42, 0.48) 100%
+    );
+    border-color: rgba(255, 143, 171, 0.5);
+    box-shadow:
+      0 22px 48px -16px rgba(0, 0, 0, 0.62),
+      0 0 28px -10px rgba(244, 114, 153, 0.36),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  /* 顶部悬浮滑亮的樱绯→霞紫渐变细光轨 */
+  .anime-sparkle-line {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--accent) 30%,
+      #a78bfa 70%,
+      transparent 100%
+    );
+    transform: scaleX(0.16);
+    transform-origin: center;
+    opacity: 0;
+    transition:
+      transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 300ms ease;
+  }
+
+  .group:hover > .anime-sparkle-line,
+  .group:focus-within > .anime-sparkle-line {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  /* 左侧悬浮滑亮的樱绯→霞紫纵向细光轨 */
+  .anime-sparkle-line-left {
+    pointer-events: none;
+    position: absolute;
+    left: 0;
+    top: 14%;
+    bottom: 14%;
+    z-index: 20;
+    width: 2.5px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--accent) 32%,
+      #a78bfa 74%,
+      transparent 100%
+    );
+    transform: scaleY(0.18);
+    transform-origin: center;
+    opacity: 0;
+    transition:
+      transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 300ms ease;
+  }
+
+  .group:hover > .anime-sparkle-line-left,
+  .group:focus-within > .anime-sparkle-line-left {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+
+  /* 首页 Hero 日系视觉小说主菜单通透棱光胶囊按钮 */
+  .anime-hero-pill {
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(14, 17, 28, 0.36);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      0 8px 24px -10px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 280ms ease,
+      background-color 280ms ease,
+      box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 240ms ease;
+  }
+
+  .anime-hero-pill:hover,
+  .anime-hero-pill:focus-visible {
+    transform: translateY(-2px);
+    background-color: rgba(240, 124, 154, 0.18);
+    border-color: rgba(240, 124, 154, 0.72);
+    box-shadow:
+      0 14px 32px -10px rgba(240, 124, 154, 0.42),
+      0 0 20px -6px rgba(167, 139, 250, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  }
+
+  /* 二次元柔樱标签微胶囊 */
+  .anime-tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    padding: 0.15rem 0.55rem;
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 220ms ease,
+      border-color 220ms ease,
+      color 220ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .anime-tag-pill:hover,
+  .anime-tag-pill:focus-visible {
+    transform: translateY(-1px);
+    color: var(--accent);
+    background-color: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+}
+
+@keyframes anime-sheen-sweep {
+  0% {
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(280%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes anime-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.76) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(12deg);
+  }
+}
+
+/* ============================================================
+   全站壁纸轮播 Ken Burns 持续线性慢推进（参考旧平台 Slideshow，1.0 → 1.05 清晰不发糊）
+   ============================================================ */
+@keyframes slideshow-kenburns-a {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.05) translate3d(-0.4%, -0.25%, 0);
+  }
+}
+
+@keyframes slideshow-kenburns-b {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.05) translate3d(0.4%, -0.2%, 0);
+  }
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 2.6s ease-in-out infinite;
+}
+
+@keyframes anime-tag-bubble-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.anime-tag-bubble-float {
+  animation: anime-tag-bubble-float 6s ease-in-out infinite;
+}
+
+.group:hover .anime-tag-bubble-float,
+.group:focus-visible .anime-tag-bubble-float {
+  animation-play-state: paused;
+}
+
+/* 克制细润滚动条 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.1);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
+  background: var(--border-strong);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--accent);
 }
 
-/* 文章内容样式 */
-.prose-gal {
-  @apply text-white/90;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.prose-gal h1,
-.prose-gal h2,
-.prose-gal h3,
-.prose-gal h4,
-.prose-gal h5,
-.prose-gal h6 {
-  @apply text-white font-bold mt-6 mb-4;
+/* ============================================================
+   Shiki 双主题精准同步（Vitesse Light / Vitesse Dark）
+   ============================================================ */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent !important;
 }
 
-.prose-gal h1 {
-  @apply text-3xl;
+html.dark .shiki,
+html.dark .shiki span {
+  color: var(--shiki-dark) !important;
+  background-color: transparent !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
 }
 
-.prose-gal h2 {
-  @apply text-2xl border-b border-white/10 pb-2;
+/* ============================================================
+   日系刊物长文阅读排版系统 (.prose-studio)
+   ============================================================ */
+.prose-studio {
+  color: var(--ink);
+  font-size: 1.03125rem;
+  line-height: 1.9;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-wrap: pretty;
 }
 
-.prose-gal h3 {
-  @apply text-xl;
+.prose-studio > *:first-child {
+  margin-top: 0;
 }
 
-.prose-gal p {
-  @apply my-4 leading-7;
+.prose-studio h1,
+.prose-studio h2,
+.prose-studio h3,
+.prose-studio h4,
+.prose-studio h5,
+.prose-studio h6 {
+  color: var(--ink);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.38;
+  scroll-margin-top: 5.5rem;
+  position: relative;
+  text-wrap: balance;
 }
 
-.prose-gal a {
-  @apply text-cyan-400 hover:text-cyan-300 underline underline-offset-2;
+.prose-studio h2 {
+  font-size: 1.44rem;
+  margin-top: 3rem;
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border);
 }
 
-.prose-gal code {
-  @apply bg-white/10 px-1.5 py-0.5 rounded text-pink-400 text-sm;
+.prose-studio h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 2.25rem;
+  height: 1.5px;
+  background-color: var(--accent);
 }
 
-.prose-gal pre {
-  @apply bg-black/50 rounded-lg p-4 overflow-x-auto my-4;
+.prose-studio h3 {
+  font-size: 1.16rem;
+  margin-top: 2.2rem;
+  margin-bottom: 0.72rem;
 }
 
-.prose-gal pre code {
-  @apply bg-transparent px-0 py-0 text-white;
+.prose-studio h4 {
+  font-size: 1.04rem;
+  margin-top: 1.7rem;
+  margin-bottom: 0.5rem;
 }
 
-.prose-gal blockquote {
-  @apply border-l-4 border-cyan-500 pl-4 my-4 italic text-white/70;
+.prose-studio .heading-anchor {
+  margin-left: 0.45rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+  opacity: 0;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  transition: opacity 150ms ease, color 150ms ease;
 }
 
-.prose-gal ul,
-.prose-gal ol {
-  @apply my-4 pl-6;
+.prose-studio h2:hover .heading-anchor,
+.prose-studio h3:hover .heading-anchor,
+.prose-studio h4:hover .heading-anchor,
+.prose-studio .heading-anchor:focus-visible {
+  opacity: 1;
+  color: var(--accent);
 }
 
-.prose-gal li {
-  @apply my-2;
+.prose-studio p {
+  margin-top: 1.15rem;
+  margin-bottom: 1.15rem;
+  color: var(--ink);
 }
 
-.prose-gal ul li {
-  @apply list-disc;
+.prose-studio strong {
+  color: var(--ink);
+  font-weight: 650;
 }
 
-.prose-gal ol li {
-  @apply list-decimal;
+.prose-studio a:not(.heading-anchor) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 150ms ease, color 150ms ease;
 }
 
-.prose-gal img {
-  @apply rounded-lg max-w-full h-auto my-4;
+.prose-studio a:not(.heading-anchor):hover {
+  color: var(--accent-hover);
+  text-decoration-color: var(--accent-hover);
 }
 
-.prose-gal table {
-  @apply w-full my-4 border-collapse;
+.prose-studio ul,
+.prose-studio ol {
+  margin-top: 1rem;
+  margin-bottom: 1.3rem;
+  padding-left: 1.45rem;
 }
 
-.prose-gal th,
-.prose-gal td {
-  @apply border border-white/20 px-4 py-2;
+.prose-studio ul {
+  list-style-type: disc;
 }
 
-.prose-gal th {
-  @apply bg-white/10;
+.prose-studio ol {
+  list-style-type: decimal;
 }
 
-.prose-gal hr {
-  @apply my-8 border-white/20;
+.prose-studio li {
+  margin-top: 0.45rem;
+  margin-bottom: 0.45rem;
 }
 
-/* Sakana Widget (石蒜模拟器) */
+.prose-studio li::marker {
+  color: var(--accent);
+}
+
+.prose-studio ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+
+.prose-studio li.task-list-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+/* 干净的日系刊物引用块（左细樱线 + 素雅微灰底） */
+.prose-studio blockquote {
+  margin: 1.75rem 0;
+  padding: 0.9rem 1.25rem;
+  border-left: 2px solid var(--accent);
+  background-color: color-mix(in srgb, var(--surface-subtle) 82%, transparent);
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: var(--ink-secondary);
+}
+
+.prose-studio blockquote p {
+  margin: 0.35rem 0;
+  color: var(--ink-secondary);
+}
+
+.prose-studio hr {
+  margin: 2.6rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* 行内代码 */
+.prose-studio :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  padding: 0.14em 0.42em;
+  border-radius: 0.35rem;
+  background-color: color-mix(in srgb, var(--surface-subtle) 85%, transparent);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  word-break: break-word;
+}
+
+/* 极简代码块容器 */
+.prose-studio [data-code-block],
+.prose-studio .code-block-wrapper {
+  margin: 1.8rem 0;
+  border-radius: 0.625rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background-color: var(--code-bg);
+}
+
+.prose-studio [data-code-header],
+.prose-studio .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.52rem 0.95rem;
+  background-color: var(--code-header-bg);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  user-select: none;
+}
+
+.prose-studio [data-code-lang],
+.prose-studio .code-lang-label {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.prose-studio .code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.35rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.prose-studio .code-copy-btn:hover {
+  background-color: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.prose-studio .code-copy-btn[data-copied="true"] {
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 38%, transparent);
+  background-color: var(--jade-soft);
+}
+
+.prose-studio pre {
+  margin: 0;
+  padding: 1.05rem 1.2rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.68;
+  background-color: transparent !important;
+  tab-size: 2;
+}
+
+.prose-studio pre code {
+  display: block;
+  min-width: max-content;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* GFM 表格与滚动容器 */
+.prose-studio .table-scroll-wrapper {
+  margin: 1.8rem 0;
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.prose-studio table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9125rem;
+  line-height: 1.64;
+  margin: 0;
+}
+
+.prose-studio th,
+.prose-studio td {
+  padding: 0.78rem 0.95rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.prose-studio th {
+  background-color: color-mix(in srgb, var(--surface-subtle) 86%, transparent);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.prose-studio tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.prose-studio tbody tr:hover {
+  background-color: color-mix(in srgb, var(--surface-subtle) 55%, transparent);
+}
+
+/* 文章配图 */
+.prose-studio img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.9rem auto;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  cursor: zoom-in;
+  transition: opacity 200ms ease, border-color 200ms ease;
+}
+
+.prose-studio img:hover {
+  border-color: var(--border-strong);
+  opacity: 0.96;
+}
+
+.prose-studio img[data-broken="true"] {
+  display: none;
+}
+
+.prose-studio .broken-image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.625rem;
+  border: 1px dashed var(--border-strong);
+  background-color: var(--surface-subtle);
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+/* ============================================================
+   Sakana Widget（石蒜看板娘互动挂件）
+   ============================================================ */
 .sakana-widget *,
 .sakana-widget *::before,
 .sakana-widget *::after {
@@ -202,13 +1027,12 @@
   position: relative;
 }
 
-.sakana-widget .sakana-widget-canvas {
+.sakana-widget .sakana-widget-rod {
   z-index: 10;
   pointer-events: none;
   position: absolute;
-  top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  border-radius: 9999px;
 }
 
 .sakana-widget .sakana-widget-main {
@@ -235,32 +1059,41 @@
   cursor: pointer;
   pointer-events: auto;
   position: relative;
-  height: 24px;
+  height: 26px;
   width: 112px;
   display: flex;
-  border-radius: 6px;
-  background-color: #ddd;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-soft);
 }
 
 .sakana-widget .sakana-widget-ctrl-item {
   height: 24px;
   width: 28px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
   display: flex;
   justify-content: center;
   align-items: center;
-  color: #555;
-  background-color: rgba(0, 0, 0, 0);
+  color: var(--ink-secondary);
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
-.sakana-widget .sakana-widget-ctrl-item:hover {
-  color: #555;
-  background-color: rgba(255, 255, 255, 0.25);
+.sakana-widget .sakana-widget-ctrl-item:hover,
+.sakana-widget .sakana-widget-ctrl-item:focus-visible {
+  outline: none;
+  color: var(--accent);
+  background-color: var(--accent-soft);
 }
 
 .sakana-widget .sakana-widget-icon {
-  height: 18px;
-  width: 18px;
+  height: 15px;
+  width: 15px;
 }
 
 .sakana-widget .sakana-widget-icon--rotate {
@@ -273,27 +1106,31 @@
   }
 }
 
-@keyframes slideshow-kenburns-a {
-  0% {
-    transform: scale(1.03);
-  }
-  100% {
-    transform: scale(1.12);
-  }
-}
-
-@keyframes slideshow-kenburns-b {
-  0% {
-    transform: scale(1.03);
-  }
-  100% {
-    transform: scale(1.12);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .slideshow-layer {
     animation: none !important;
     transition: none !important;
+  }
+  .anime-glass-card:hover,
+  .anime-glass-card:focus-within,
+  .anime-hero-pill:hover,
+  .anime-hero-pill:focus-visible,
+  .anime-tag-pill:hover,
+  .anime-tag-pill:focus-visible {
+    transform: none !important;
+  }
+  .anime-sheen::after {
+    animation: none !important;
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

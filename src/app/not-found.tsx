@@ -1,39 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Home, ArrowLeft } from "lucide-react";
+import { PageAnimeBanner } from "@/components/anime/PageAnimeBanner";
 
 export default function NotFound() {
-  const handleGoBack = () => {
-    window.history.back();
-  };
-
   return (
-    <div className="container mx-auto px-4 py-16 flex flex-col items-center justify-center min-h-[60vh]">
-      <div className="text-center">
-        <h1 className="text-9xl font-bold text-white/20 mb-4">404</h1>
-        <h2 className="text-2xl font-bold text-white mb-4">页面未找到</h2>
-        <p className="text-white/60 mb-8">
-          抱歉，您访问的页面不存在或已被移除。
-        </p>
-        <div className="flex gap-4 justify-center">
-          <Link href="/">
-            <Button className="bg-cyan-500 hover:bg-cyan-600 text-white">
-              <Home className="w-4 h-4 mr-2" />
-              返回首页
-            </Button>
-          </Link>
-          <Button
-            variant="outline"
-            onClick={handleGoBack}
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            返回上页
-          </Button>
-        </div>
+    <PageAnimeBanner
+      height="full"
+      eyebrow="ERROR 404"
+      title="404 · 迷失在光影之外"
+      subtitle="这一页似乎漂流到了异世界的夹缝里"
+      verticalLabel="次元裂隙 · 页面未找到"
+    >
+      <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs font-medium tracking-[0.14em] text-white/90">
+        <Link
+          href="/"
+          className="border-b border-accent pb-1 text-white transition-colors hover:text-accent"
+        >
+          返回首页 →
+        </Link>
+
+        <Link
+          href="/wallpaper"
+          className="border-b border-white/45 pb-1 text-white/85 transition-colors hover:border-white hover:text-white"
+        >
+          去逛壁纸画廊 →
+        </Link>
+
+        <Link
+          href="/search"
+          className="border-b border-white/35 pb-1 text-white/75 transition-colors hover:border-white hover:text-white"
+        >
+          站内检索
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          className="border-b border-white/25 pb-1 text-white/70 transition-colors hover:border-white/70 hover:text-white"
+        >
+          返回上页
+        </button>
       </div>
-    </div>
+    </PageAnimeBanner>
   );
 }

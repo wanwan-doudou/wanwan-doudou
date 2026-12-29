@@ -1,158 +1,208 @@
-// 站点配置 - 参考原 gal 主题 _config.yml
-export const siteConfig = {
-  // ==================== 基础信息 ====================
-  title: "这个爱酱不太聪明",
-  description: "技术宅改变世界",
-  author: "这个爱酱不太聪明",
-  url: "https://example.com",
+import type { WallpaperItem } from "@/lib/content/types";
 
-  // ==================== Logo与头像 ====================
-  useLogo: false,
-  logoImage: "",
-  navbarText: "这个爱酱不太聪明",
+const RAW_SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.SITE_URL ||
+  "https://blog.wanwan-doudou.dev";
+
+function normalizeSiteUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin;
+  } catch {
+    return "https://blog.wanwan-doudou.dev";
+  }
+}
+
+export const siteConfig = {
+  // ==================== 纯粹二次元个人小站身份 ====================
+  title: "这个爱酱不太聪明",
+  subtitle: "次元广播室 · 追番手记 / 游戏评测 / 技术折腾 / 壁纸画境",
+  tagline: "二次元 · 番剧 · 游戏 · 技术折腾",
+  description:
+    "这个爱酱不太聪明的二次元个人小站：记录追番手记、游戏评测、技术折腾与日常随笔。",
+  author: "这个爱酱不太聪明",
+  authorRole: "二次元技术宅 · 追番党 · ACG 玩家",
+  authorBio: "技术宅改变世界",
+  siteId: process.env.SITE_ID || "aijiang-blog",
+  url: normalizeSiteUrl(RAW_SITE_URL),
+  locale: "zh-CN",
   authorImage: "/images/avatar.jpg",
 
-  // ==================== 导航菜单 ====================
+  // ==================== 精简二次元导航结构（6 项核心入口） ====================
   menu: [
-    { title: "首页", icon: "Home", url: "/" },
-    { title: "归档", icon: "Archive", url: "/archives" },
-    { title: "壁纸", icon: "Image", url: "/wallpaper" },
-    { title: "收藏", icon: "Link", url: "/links" },
-    { title: "关于我", icon: "User", url: "/about" },
+    { title: "首页", url: "/" },
+    { title: "归档", url: "/archives" },
+    { title: "标签", url: "/tags" },
+    { title: "壁纸", url: "/wallpaper" },
+    { title: "收藏", url: "/links" },
+    { title: "关于", url: "/about" },
   ],
 
-  // ==================== 图片API配置 ====================
-  // 文章封面图
-  defaultPreview: {
-    useApi: true,
-    apiUrls: [
-      "https://t.alcy.cc/ycy",
-      "https://t.alcy.cc/ysz",
-      "https://t.alcy.cc/pc",
-      "https://t.alcy.cc/moe",
-      "https://t.alcy.cc/fj",
-    ],
-  },
-
-  // 背景轮播图
-  slideBackground: {
-    useApi: true,
-    apiCount: 2,
-    intervalMs: 8000,
-    apiUrls: [
-      "https://t.alcy.cc/ycy",
-      "https://t.alcy.cc/ysz",
-      "https://t.alcy.cc/pc",
-      "https://t.alcy.cc/moe",
-      "https://t.alcy.cc/fj",
-      "https://t.alcy.cc/bd",
-      "https://t.alcy.cc/ys",
-    ],
-  },
-
-  // 壁纸页面
-  wallpaper: {
-    pcApiUrls: [
-      "https://t.alcy.cc/ycy",
-      "https://t.alcy.cc/ysz",
-      "https://t.alcy.cc/pc",
-      "https://t.alcy.cc/moe",
-      "https://t.alcy.cc/fj",
-      "https://t.alcy.cc/bd",
-      "https://t.alcy.cc/ys",
-    ],
-    batchSize: 12,
-    maxImages: 120,
-  },
-
-  // ==================== 侧边栏配置 ====================
-  sidebar: {
-    recentPosts: true,
-    randomPosts: true,
-    tags: true,
-    friendLinks: true,
-    links: true,
-  },
-
-  // 友情链接
-  friendLinks: [] as Array<{ name: string; link: string }>,
-
-  // 个人链接
+  // ==================== 社交与外部链接 ====================
   links: [
-    { name: "Github", link: "https://github.com/wanwan-doudou" },
+    {
+      name: "GitHub",
+      handle: "@wanwan-doudou",
+      link: "https://github.com/wanwan-doudou",
+      description: "站点源码与个人公开仓库",
+    },
   ],
 
-  // ==================== 收藏夹配置 ====================
+  // ==================== 友情链接 ====================
+  friendLinks: [] as Array<{ name: string; link: string; desc?: string }>,
+
+  // ==================== 二次元收藏导航 ====================
   bookmarks: [
     {
-      title: "推荐工具",
-      items: [
-        {
-          name: "Next.js",
-          desc: "适用于 Web 的 React 框架",
-          link: "https://nextjs.org/",
-          icon: "https://nextjs.org/favicon.ico",
-        },
-        {
-          name: "Tailwind CSS",
-          desc: "Tailwind CSS 是一个实用程序优先的 CSS 框架，用于构建自定义的、响应式的、现代化的 UI",
-          link: "https://tailwindcss.com/",
-          icon: "https://tailwindcss.com/favicon.ico",
-        },
-      ],
-    },
-    {
-      title: "动漫追番",
+      title: "追番与番剧",
+      description: "日常追新番、补老番与记录点格评分的二次元快乐老家",
       items: [
         {
           name: "哔哩哔哩",
-          desc: "哔哩哔哩干杯",
+          desc: "哔哩哔哩干杯，番剧、二次元创作、游戏与极客视频聚集地",
           link: "https://www.bilibili.com/",
           icon: "https://www.bilibili.com/favicon.ico",
+          tag: "ACG",
+        },
+        {
+          name: "Bangumi 番组计划",
+          desc: "专注于动画、音乐与游戏条目整理、追番进度打卡与评分讨论的中文 ACG 数据库",
+          link: "https://bgm.tv/",
+          icon: "https://bgm.tv/img/favicon.ico",
+          tag: "Database",
         },
         {
           name: "moefun",
-          desc: "纯净的追番小站",
+          desc: "纯净清爽的在线追番与补番小站",
           link: "https://www.moefun.net/",
-          icon: "https://video-snapshot01.pddpic.com/sprite-obs-bd/2025-09-12/2b732294-1b3b-4fb9-8f1a-1171c73d9440.png",
+          icon: "",
+          tag: "Anime",
         },
       ],
     },
     {
-      title: "精美壁纸",
+      title: "二次元插画与壁纸",
+      description: "高分辨率动漫插画、横屏桌面壁纸与画师配色灵感图库",
       items: [
         {
-          name: "anime pictures",
-          desc: "全年龄的动漫图片和壁纸！",
-          link: "https://anime-pictures.net/",
-          icon: "https://anime-pictures.net/favicon.ico",
-        },
-        {
-          name: "pixiv",
-          desc: "全年龄的动漫图片和壁纸！",
+          name: "Pixiv",
+          desc: "全球插画师作品交流、同人创作与二次元灵感发现平台",
           link: "https://www.pixiv.net/",
           icon: "https://www.pixiv.net/favicon.ico",
-        }
+          tag: "Illustration",
+        },
+        {
+          name: "anime-pictures",
+          desc: "高分辨率全年龄动漫插画与横屏桌面壁纸检索站",
+          link: "https://anime-pictures.net/",
+          icon: "https://anime-pictures.net/favicon.ico",
+          tag: "Gallery",
+        },
+        {
+          name: "Konachan",
+          desc: "专注高清横屏二次元桌面壁纸与画师标签检索的全年龄图站",
+          link: "https://konachan.net/",
+          icon: "",
+          tag: "Wallpaper",
+        },
+      ],
+    },
+    {
+      title: "二次元社区与 ACG 工具",
+      description: "角色设定百科、动画音乐原声资料与全球新番榜单查询",
+      items: [
+        {
+          name: "萌娘百科",
+          desc: "万物皆可萌的中文 ACG 百科全书，角色设定、声优与梗文化速查",
+          link: "https://zh.moegirl.org.cn/",
+          icon: "https://zh.moegirl.org.cn/favicon.ico",
+          tag: "Wiki",
+        },
+        {
+          name: "VGMdb",
+          desc: "动画与游戏原声带（OST）唱片信息、曲目与作曲家资料库",
+          link: "https://vgmdb.net/",
+          icon: "",
+          tag: "Music",
+        },
+        {
+          name: "MyAnimeList",
+          desc: "全球知名的动漫与漫画资料库、季度新番排行与爱好者社区",
+          link: "https://myanimelist.net/",
+          icon: "https://myanimelist.net/favicon.ico",
+          tag: "Ranking",
+        },
       ],
     },
   ],
 
-  // ==================== 功能配置 ====================
-  // 代码高亮主题
-  highlightTheme: "atom-one-dark",
-
-  // 分页配置
-  postsPerPage: 10,
-
-  // ==================== 小组件配置 ====================
-  // 看板娘
-  sakanaWidget: {
-    enable: true,
-    position: {
-      bottom: "10px",
-      right: "10px",
-    },
+  // ==================== 优质三源 2K/4K 纯二次元横屏壁纸配置 ====================
+  wallpaper: {
+    /**
+     * Safebooru.org + Wallhaven + Nekosia 三源免代理零 ORB 批量 2K+ 纯二次元壁纸配置：
+     * - 全部返回结构化 JSON 与明确宽高/缩略图，服务端统一校验 rating/purity/纯二次元黑名单标签；
+     * - 服务端强制校验像素 ≥ 2560×1440 且横屏比例 ≥ 1.35，彻底淘汰 1080p 截图与杂图。
+     */
+    remoteSources: [
+      {
+        url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=1girl+scenery+width:>=2560+height:>=1440+-comic+-monochrome+-greyscale+-3d+-screenshot",
+        category: "illustration" as const,
+        format: "json" as const,
+        title: "二次元画境",
+        batch: true,
+      },
+      {
+        url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=wallpaper+width:>=2560+height:>=1440+-comic+-monochrome+-greyscale+-3d+-screenshot",
+        category: "illustration" as const,
+        format: "json" as const,
+        title: "二次元原画",
+        batch: true,
+      },
+      {
+        url: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=40&tags=scenery+width:>=2560+height:>=1440+-comic+-monochrome+-greyscale+-3d+-screenshot",
+        category: "scenery" as const,
+        format: "json" as const,
+        title: "二次元风景",
+        batch: true,
+      },
+      {
+        url: "https://wallhaven.cc/api/v1/search?categories=010&purity=100&atleast=2560x1440&ratios=16x9,16x10,21x9&sorting=random",
+        category: "illustration" as const,
+        format: "json" as const,
+        title: "2K/4K 二次元壁纸",
+        batch: true,
+      },
+      {
+        url: "https://api.nekosia.cat/api/v1/images/random?count=20&additionalTags=wallpaper",
+        category: "illustration" as const,
+        format: "json" as const,
+        title: "精选二次元原画",
+        batch: true,
+      },
+    ],
+    /** 允许的起始 API 主机白名单 */
+    allowedSourceHosts: [
+      "safebooru.org",
+      "wallhaven.cc",
+      "api.nekosia.cat",
+    ],
+    /** 纯上游高清模式：不注入任何本地默认兜底画作 */
+    curatedFallback: [] as WallpaperItem[],
+    defaultBatchSize: 8,
+    minBatchSize: 1,
+    maxBatchSize: 12,
+    maxGalleryItems: 96,
   },
-};
+
+  // ==================== 分页与交互配置（3×3 满格画报排布） ====================
+  postsPerPage: 9,
+
+  // ==================== 二次元看板娘（默认开启，可随时在设置中收起） ====================
+  sakanaWidget: {
+    scriptSrc: "https://fastly.jsdelivr.net/npm/sakana-widget@4.0.0/lib/index.umd.min.js",
+    defaultEnabled: true,
+  },
+} as const;
 
 export type SiteConfig = typeof siteConfig;

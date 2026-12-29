@@ -1,96 +1,102 @@
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { siteConfig } from "@/config/site";
-import { User, GitBranch, Mail } from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowUpRight, Quote } from "lucide-react";
+import { siteConfig } from "@/config/site";
+import { PageAnimeBanner } from "@/components/anime/PageAnimeBanner";
+import { StarlightCard } from "@/components/anime/StarlightCard";
 
-export const metadata = {
-  title: "关于我",
-  description: "关于博主",
+export const metadata: Metadata = {
+  title: "关于本站",
+  description: `关于 ${siteConfig.title}：${siteConfig.authorBio}`,
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* 主内容区 */}
-        <div className="flex-1">
-          <Card className="bg-transparent border-white/10 shadow-none">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-white">
-                <User className="w-5 h-5 text-cyan-400" />
-                关于我
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* 头像和基本信息 */}
-              <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
-                <Avatar className="w-32 h-32 border-4 border-white/20 transition-transform duration-300 ease-in-out hover:rotate-[360deg]">
-                  <AvatarImage
-                    src={siteConfig.authorImage}
-                    alt={siteConfig.author}
-                  />
-                  <AvatarFallback className="text-3xl bg-gradient-to-br from-cyan-500 to-pink-500">
-                    {siteConfig.author.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="text-center md:text-left">
-                  <h2 className="text-2xl font-bold text-white mb-2">
-                    {siteConfig.author}
-                  </h2>
-                  <p className="text-white">{siteConfig.description}</p>
-                </div>
+    <div>
+      <PageAnimeBanner
+        title="关于本站"
+        subtitle="技术宅改变世界 · 这个爱酱不太聪明的二次元个人志"
+        verticalLabel="角色档案 · 创作者志"
+      />
+
+      <div className="relative z-10">
+        <div className="mx-auto min-h-[54vh] max-w-6xl px-6 pb-20 pt-2 sm:px-8 sm:pb-28">
+          {/* 立绘感头像卡片 + 创作者个人志（全站统一通透星辉玻璃卡） */}
+          <StarlightCard
+            as="section"
+            variant="media"
+            ariaLabel="创作者档案"
+            className="anime-star-glass grid grid-cols-1 items-center gap-8 rounded-2xl p-6 text-white sm:p-8 md:grid-cols-[184px_1fr] md:gap-10"
+          >
+            <div className="relative z-10 aspect-square w-36 overflow-hidden rounded-xl border border-white/25 bg-black/30 shadow-[0_12px_28px_-10px_rgba(0,0,0,0.6)] transition-all duration-300 ease-out group-hover:scale-[1.02] group-hover:border-[#ff9fb8]/65 group-hover:shadow-[0_14px_32px_-10px_rgba(244,114,153,0.45)] sm:w-44 md:w-full">
+              <Image
+                src={siteConfig.authorImage}
+                alt={siteConfig.author}
+                fill
+                sizes="(max-width: 768px) 176px, 184px"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                priority
+              />
+            </div>
+
+            <div className="relative z-10 space-y-5">
+              <div className="space-y-1.5">
+                <h2 className="text-2xl font-semibold tracking-[0.06em] text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.5)] sm:text-[1.75rem]">
+                  {siteConfig.author}
+                </h2>
+                <p className="text-xs tracking-[0.12em] text-white/70 [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]">
+                  {siteConfig.authorRole}
+                </p>
               </div>
 
-              {/* 个人链接 */}
-              <div className="border-t border-white/10 pt-6">
-                <h3 className="text-lg font-semibold text-white mb-4">联系方式</h3>
-                <div className="flex flex-wrap gap-4">
-                  {siteConfig.links.map((link) => (
-                    <Link
-                      key={link.name}
-                      href={link.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-cyan-500/30 rounded-lg text-white hover:text-cyan-400 transition-colors"
-                    >
-                      {link.name.toLowerCase().includes("github") && (
-                        <GitBranch className="w-4 h-4" />
-                      )}
-                      {link.name.toLowerCase().includes("mail") && (
-                        <Mail className="w-4 h-4" />
-                      )}
-                      {link.name}
-                    </Link>
-                  ))}
-                </div>
-              </div>
+              <p className="inline-flex items-center gap-2.5 text-base font-medium tracking-[0.2em] text-white/95 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]">
+                <Quote
+                  className="h-4 w-4 shrink-0 rotate-180 text-[#ff9fb8]"
+                  aria-hidden="true"
+                />
+                <span>{siteConfig.authorBio}</span>
+                <Quote
+                  className="h-4 w-4 shrink-0 text-[#ff9fb8]"
+                  aria-hidden="true"
+                />
+              </p>
 
-              {/* 关于博客 */}
-              <div className="border-t border-white/10 pt-6">
-                <h3 className="text-lg font-semibold text-white mb-4">关于本站</h3>
-                <div className="prose-gal">
-                  <p>
-                    这是一个极简且现代化的二次元风格个人博客系统。
-                  </p>
-                  <p>技术栈：</p>
-                  <ul>
-                    <li>Next.js 16 (App Router / Turbopack)</li>
-                    <li>React 19</li>
-                    <li>TypeScript</li>
-                    <li>Tailwind CSS 4</li>
-                    <li>shadcn/ui</li>
-                    <li>Lucide Icons</li>
-                  </ul>
-                </div>
+              <div className="flex flex-wrap items-center gap-3 border-t border-white/15 pt-4 text-xs font-medium">
+                {siteConfig.links.map((link) => (
+                  <a
+                    key={link.name}
+                    href={link.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group/pill relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-white/92 backdrop-blur-sm transition-all duration-250 hover:-translate-y-0.5 hover:border-[#ff8fab]/80 hover:bg-[#d95375]/34 hover:text-white hover:shadow-[0_8px_20px_-8px_rgba(240,124,154,0.55)]"
+                  >
+                    <span>{link.name}</span>
+                    <span className="font-mono text-white/70 group-hover/pill:text-white/90">
+                      {link.handle}
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-white/65 transition-transform group-hover/pill:-translate-y-0.5 group-hover/pill:translate-x-0.5 group-hover/pill:text-white" />
+                  </a>
+                ))}
+
+                <Link
+                  href="/wallpaper"
+                  className="group/pill relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-white/92 backdrop-blur-sm transition-all duration-250 hover:-translate-y-0.5 hover:border-[#ff8fab]/80 hover:bg-[#d95375]/34 hover:text-white hover:shadow-[0_8px_20px_-8px_rgba(240,124,154,0.55)]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="text-[10px] text-[#ff9fb8] group-hover/pill:text-white"
+                  >
+                    ✦
+                  </span>
+                  <span>壁纸画廊</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-white/65 transition-transform group-hover/pill:-translate-y-0.5 group-hover/pill:translate-x-0.5 group-hover/pill:text-white" />
+                </Link>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </StarlightCard>
         </div>
-
-        {/* 侧边栏 */}
-        <Sidebar />
       </div>
     </div>
   );

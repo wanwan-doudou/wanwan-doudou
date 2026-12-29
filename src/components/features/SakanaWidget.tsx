@@ -1,31 +1,41 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { siteConfig } from "@/config/site";
 import Script from "next/script";
+import { siteConfig } from "@/config/site";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 
-const SAKANA_SRC =
-  "https://cdn.jsdelivr.net/npm/sakana-widget@2.7.0/lib/sakana.min.js";
+interface SakanaInstance {
+  mount: (el: HTMLElement) => void;
+  unmount: () => void;
+}
+
+type SakanaConstructor = new (options: { character: string }) => SakanaInstance;
+
+function getSakanaConstructor(): SakanaConstructor | null {
+  if (typeof window === "undefined") return null;
+  const ctor = (window as unknown as { SakanaWidget?: unknown }).SakanaWidget;
+  return typeof ctor === "function" ? (ctor as SakanaConstructor) : null;
+}
 
 export function SakanaWidget() {
-  const isDesktop = useMediaQuery("(min-width: 768px)");
-  const [scriptLoaded, setScriptLoaded] = useState(false);
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const { sakanaEnabled } = usePreferences();
+  const [scriptReady, setScriptReady] = useState(() => Boolean(getSakanaConstructor()));
   const hostRef = useRef<HTMLDivElement | null>(null);
 
-  const visible = siteConfig.sakanaWidget.enable && isDesktop;
+  const visible = sakanaEnabled && isDesktop;
+  const ready = scriptReady || Boolean(getSakanaConstructor());
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!visible || !scriptLoaded || !host) return;
+    if (!visible || !ready || !host) return;
 
-    // oxlint-disable-next-line typescript/no-explicit-any
-    const SakanaWidgetCtor = (window as any).SakanaWidget;
-    if (typeof SakanaWidgetCtor !== "function") return;
+    const SakanaWidgetCtor = getSakanaConstructor();
+    if (!SakanaWidgetCtor) return;
 
-    // 库的 mount() 会用一个复制了 id/class 的新节点替换挂载目标，因此只能喂给它
-    // 一个 React 不托管的内层节点：若直接交出 React 渲染的节点，React 卸载时会因
-    // 该节点已脱离文档而抛 NotFoundError，并中断整次 commit（连兄弟组件一起渲染失败）
+    // 交给库一个 React 不直接托管的内层节点，避免其替换 DOM 导致 React 卸载异常
     const slot = document.createElement("div");
     host.appendChild(slot);
 
@@ -33,30 +43,27 @@ export function SakanaWidget() {
     instance.mount(slot);
 
     return () => {
-      // 交还给库自己拆监听和动画循环，再清空容器，避免反复跨断点时堆积残留节点
-      instance.unmount();
+      // 用户点击挂件内置关闭按钮后会触发库自身 unmount()，清理阶段避免重复卸载抛错
+      if (slot.childElementCount > 0) {
+        instance.unmount();
+      }
       host.replaceChildren();
     };
-  }, [visible, scriptLoaded]);
+  }, [visible, ready]);
 
   if (!visible) return null;
-
-  const { position } = siteConfig.sakanaWidget;
 
   return (
     <>
       <div
         ref={hostRef}
-        className="sakana-widget fixed z-30"
-        style={{
-          bottom: position.bottom,
-          right: position.right,
-        }}
+        className="sakana-widget fixed bottom-4 right-4 z-30"
+        aria-label="石蒜看板娘互动挂件"
       />
       <Script
-        src={SAKANA_SRC}
+        src={siteConfig.sakanaWidget.scriptSrc}
         strategy="lazyOnload"
-        onLoad={() => setScriptLoaded(true)}
+        onLoad={() => setScriptReady(true)}
       />
     </>
   );

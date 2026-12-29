@@ -1,58 +1,81 @@
+/* oxlint-disable nextjs/no-img-element */
+"use client";
 
-import Image from "next/image";
-import { Card, CardContent } from "@/components/ui/card";
+import { useRef, useState, type PointerEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { StarlightSparkles } from "@/components/anime/StarlightCard";
 
-interface LinkItem {
+export interface LinkItem {
   name: string;
   desc: string;
   link: string;
   icon: string;
+  tag?: string;
 }
 
-interface LinkCardProps {
-  item: LinkItem;
-}
+export function LinkCard({ item }: { item: LinkItem }) {
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const [imgFailed, setImgFailed] = useState(false);
+  const showImage = Boolean(item.icon && !imgFailed);
 
-export function LinkCard({ item }: LinkCardProps) {
+  const handlePointerMove = (event: PointerEvent<HTMLAnchorElement>) => {
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--star-x", `${event.clientX - rect.left}px`);
+    el.style.setProperty("--star-y", `${event.clientY - rect.top}px`);
+  };
+
   return (
     <a
+      ref={cardRef}
       href={item.link}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={item.name}
-      className="block group"
+      onPointerMove={handlePointerMove}
+      className="anime-star-glass starlight-card starlight-card-media group relative flex h-full items-start gap-4 overflow-hidden rounded-2xl p-5 text-white sm:p-6"
     >
-      <Card className="bg-transparent border-white/10 hover:border-cyan-400/50 transition-all duration-300 h-full overflow-hidden group-hover:bg-white/5">
-        <CardContent className="p-4 flex items-start gap-4">
-          <div className="relative w-12 h-12 flex-shrink-0 bg-white/10 rounded-lg overflow-hidden">
-            {item.icon ? (
-              <Image
-                src={item.icon}
-                alt={item.name}
-                fill
-                className="object-cover"
-                unoptimized // Typically bookmark icons are external links
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-xl font-bold text-white/50">
-                {item.name[0]}
-              </div>
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-medium text-white group-hover:text-cyan-400 transition-colors truncate">
-                {item.name}
-              </h3>
-              <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-cyan-400 transition-colors opacity-0 group-hover:opacity-100" />
-            </div>
-            <p className="text-sm text-white/60 line-clamp-2 leading-relaxed">
-              {item.desc}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <span aria-hidden="true" className="starlight-spotlight" />
+      <span aria-hidden="true" className="starlight-border-glow" />
+      <span aria-hidden="true" className="anime-sparkle-line" />
+      <span aria-hidden="true" className="anime-sheen" />
+      <StarlightSparkles variant="media" className="opacity-45" />
+
+      <div
+        className={
+          showImage
+            ? "relative z-10 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/25 bg-white/90 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.45)] transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:border-[#ff9fb8]/70 group-hover:shadow-[0_10px_24px_-8px_rgba(244,114,153,0.55)]"
+            : "relative z-10 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#ff9fb8]/35 bg-gradient-to-br from-[#d95375]/35 via-[#a78bfa]/30 to-[#38bdf8]/22 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-3 group-hover:border-[#ff9fb8]/80 group-hover:shadow-[0_10px_24px_-8px_rgba(244,114,153,0.55)]"
+        }
+      >
+        {showImage ? (
+          <img
+            src={item.icon}
+            alt=""
+            className="h-5 w-5 object-contain transition-transform duration-300 group-hover:scale-105"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+          />
+        ) : (
+          <span className="font-serif text-base font-semibold text-[#ffd6e1] transition-transform duration-300 group-hover:scale-110 group-hover:text-white">
+            {item.name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+      </div>
+
+      <div className="relative z-10 min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="truncate text-[15px] font-semibold tracking-[0.02em] text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.45)] transition-colors duration-200 group-hover:text-[#ffd6e1]">
+            {item.name}
+          </h3>
+          <ArrowUpRight className="h-4 w-4 shrink-0 text-white/55 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#ff9fb8]" />
+        </div>
+
+        <p className="mt-2 line-clamp-2 text-xs leading-[1.75] text-white/78 [text-shadow:0_1px_8px_rgba(0,0,0,0.45)]">
+          {item.desc}
+        </p>
+      </div>
     </a>
   );
 }

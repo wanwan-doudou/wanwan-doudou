@@ -44,6 +44,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local runtime telemetry data & generated content bundle
+/.data/
+/src/generated/
+
 # playwright-mcp
 .playwright-mcp/
 
